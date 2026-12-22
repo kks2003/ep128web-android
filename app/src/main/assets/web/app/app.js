@@ -114,17 +114,18 @@
     try { info = JSON.parse(Android.info()); } catch (e) { }
     let frames = 0, t0 = performance.now(), fps = '…';
     const box = testBox;
+    const put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
     const tick = () => {
       if (testBox !== box) return;
       frames++;
       const t = performance.now();
       if (t - t0 > 1000) { fps = (frames * 1000 / (t - t0)).toFixed(1); frames = 0; t0 = t; }
-      infoBox.textContent = Object.entries({ ...info, 'Kép (WebView)': innerWidth + '×' + innerHeight + ' ×' +
+      put(infoBox, Object.entries({ ...info, 'Kép (WebView)': innerWidth + '×' + innerHeight + ' ×' +
         devicePixelRatio + ', ' + fps + ' fps', 'Emulátor': ($('st-speed') || {}).textContent })
-        .map(([k, v]) => k + ': ' + v).join('\n');
-      logBox.textContent = 'Lenyomva: ' + ([...activeButtons].join(' ') || '–') + '\nKarok: ' +
+        .map(([k, v]) => k + ': ' + v).join('\n'));
+      put(logBox, 'Lenyomva: ' + ([...activeButtons].join(' ') || '–') + '\nKarok: ' +
         (lastAxes ? 'bal ' + lastAxes.slice(0, 2) + ' | jobb ' + lastAxes.slice(2, 4) + ' | hat ' +
-          lastAxes.slice(4, 6) + ' | L2 ' + lastAxes[6] + ' R2 ' + lastAxes[7] : '–') + '\n\n' + testLog.join('\n');
+          lastAxes.slice(4, 6) + ' | L2 ' + lastAxes[6] + ' R2 ' + lastAxes[7] : '–') + '\n\n' + testLog.join('\n'));
       requestAnimationFrame(tick);
     };
     tick();
