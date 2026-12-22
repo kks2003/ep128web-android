@@ -1,12 +1,13 @@
 // What the console's buttons do: a base map, and changes to it for each game.
-// A function is a key name of ep.keyDown (KeyboardEvent.code or Joy1…), '!' +
+// A function is a key name of ep.keyDown (KeyboardEvent.code or Joy1…), Joy1Acc /
+// Joy2Acc (the second fire button of the TVC's joysticks, ACC), '!' +
 // an action of app.js, or '' (nothing).
 'use strict';
 window.createMapper = ({ toast }) => {
   const { store, repeater, grid, pauser } = window.appPad;
   const DEFAULT = {
     DPAD_UP: 'Joy1Up', DPAD_DOWN: 'Joy1Down', DPAD_LEFT: 'Joy1Left', DPAD_RIGHT: 'Joy1Right',
-    BUTTON_A: 'Joy1Fire', BUTTON_B: 'Joy1Fire', BUTTON_X: 'Space', BUTTON_Y: 'Enter', BUTTON_START: 'Enter',
+    BUTTON_A: 'Joy1Fire', BUTTON_B: 'Joy1Acc', BUTTON_X: 'Space', BUTTON_Y: 'Enter', BUTTON_START: 'Enter',
     BUTTON_L1: '!kbd', BUTTON_R1: '!turbo', BUTTON_L2: '!rewind', BUTTON_R2: 'Escape',
     BUTTON_THUMBL: '!picker', BUTTON_THUMBR: '!picker'
   };
@@ -21,8 +22,8 @@ window.createMapper = ({ toast }) => {
     ['RS_UP', 'Jobb kar ↑'], ['RS_DOWN', 'Jobb kar ↓'], ['RS_LEFT', 'Jobb kar ←'], ['RS_RIGHT', 'Jobb kar →']
   ];
   const FUNCS = [
-    [['Joy1Fire', 'Tűz'], ['Joy1Up', 'Botkormány ↑'], ['Joy1Down', 'Botkormány ↓'], ['Joy1Left', 'Botkormány ←'], ['Joy1Right', 'Botkormány →']],
-    [['Joy2Fire', '2. bot tűz'], ['Joy2Up', '2. bot ↑'], ['Joy2Down', '2. bot ↓'], ['Joy2Left', '2. bot ←'], ['Joy2Right', '2. bot →']],
+    ...[1, 2].map((n) => [['Fire', 'tűz'], ['Acc', 'ACC'], ['Up', '↑'], ['Down', '↓'], ['Left', '←'], ['Right', '→']]
+      .map(([f, name]) => ['Joy' + n + f, 'Joy' + n + ' ' + name])),
     [['', 'Semmi'], ['!kbd', 'Billentyűzet'], ['!turbo', 'Turbó'], ['!rewind', 'Vissza 5 mp'],
      ['!save', 'Mentés'], ['!load', 'Visszatöltés'], ['!picker', 'Játéklista']]
   ];
@@ -186,6 +187,7 @@ window.createMapper = ({ toast }) => {
       for (const k of row.querySelectorAll('.k')) add(r, keyLabel(k), codeOf(Number(k.dataset.code)), k.style.flexGrow);
       chooser.append(r);
     }
+    chooser.prepend(el('div', 'sep', 'Joy1 = a beépített botkormány és az 1. port · ACC = 2. tűzgomb (gyorsító)'));
     const head = el('div', 'head');
     head.append(el('b', '', name + ' gomb: mit csináljon?'));
     const foot = el('div', 'foot');

@@ -45,12 +45,33 @@
     setKeys(new Set([...now].filter((b) => !blocked.has(b)).map((b) => mapper.func(b)).filter((m) => m && m[0] !== '!')));
   }
 
+  // ACC, the second fire button of the TVC's joysticks: the emulator has it
+  // (matrix codes 75h and 7Dh), the page and ep.keyDown do not
+  let module = null;
+  let create = null;
+  Object.defineProperty(window, 'createEp128Module', {
+    configurable: true,
+    get: () => create && (async (...a) => (module = await create(...a))),
+    set: (f) => { create = f; }
+  });
+  function keyDown(k) {
+    const acc = /^Joy([12])Acc$/.exec(k);
+    if (!acc) ep.keyDown(k);
+    else if (ep.state().ready) module._ep_set_key(acc[1] === '1' ? 0x75 : 0x7D, 1);
+    else throw new Error('not running');
+  }
+  function keyUp(k) {
+    const acc = /^Joy([12])Acc$/.exec(k);
+    if (!acc) ep.keyUp(k);
+    else if (module) module._ep_set_key(acc[1] === '1' ? 0x75 : 0x7D, 0);
+  }
+
   function setKeys(want) {
     if (!window.ep) return;
     const next = new Set(applied);
-    for (const k of applied) if (!want.has(k)) { try { ep.keyUp(k); } catch (e) { } next.delete(k); }
+    for (const k of applied) if (!want.has(k)) { try { keyUp(k); } catch (e) { } next.delete(k); }
     // keyDown throws while no machine runs yet
-    for (const k of want) if (!applied.has(k)) { try { ep.keyDown(k); next.add(k); } catch (e) { } }
+    for (const k of want) if (!applied.has(k)) { try { keyDown(k); next.add(k); } catch (e) { } }
     applied = next;
   }
 

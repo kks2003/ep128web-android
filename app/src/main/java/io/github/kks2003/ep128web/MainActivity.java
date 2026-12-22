@@ -91,20 +91,26 @@ public class MainActivity extends Activity {
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
-    /** 50 Hz machines: a display mode of 50 or 100 Hz if the display has one. */
+    /**
+     * The machines draw 50 pictures a second: a display mode of 50 or 100 Hz if
+     * there is one, else the fastest (the RG476H has 60, 90 and 120 Hz, and
+     * starts apps in 60): the shorter a refresh, the more even the pictures.
+     */
     private void pickDisplayMode() {
         Display d = getDisplayCompat();
-        Display.Mode now = d.getMode();
-        for (Display.Mode m : d.getSupportedModes()) {
-            float r = m.getRefreshRate();
-            boolean fits = Math.abs(r - 50) < 0.5f || Math.abs(r - 100) < 0.5f;
-            if (fits && m.getPhysicalWidth() == now.getPhysicalWidth()
-                    && m.getPhysicalHeight() == now.getPhysicalHeight()) {
-                WindowManager.LayoutParams p = getWindow().getAttributes();
-                p.preferredDisplayModeId = m.getModeId();
-                getWindow().setAttributes(p);
-            }
-        }
+        Display.Mode now = d.getMode(), best = now;
+        for (Display.Mode m : d.getSupportedModes())
+            if (m.getPhysicalWidth() == now.getPhysicalWidth()
+                    && m.getPhysicalHeight() == now.getPhysicalHeight() && score(m) > score(best)) best = m;
+        if (best == now) return;
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(p);
+    }
+
+    private static float score(Display.Mode m) {
+        float r = m.getRefreshRate();
+        return Math.abs(r - 50) < 0.5f || Math.abs(r - 100) < 0.5f ? 1000 + r : r;
     }
 
     @SuppressWarnings("deprecation")

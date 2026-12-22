@@ -5,7 +5,8 @@ Videoton TVC) Android-appként, kézikonzolra: Anbernic RG476H (Android 13).
 Teljesen net nélkül működik: minden az APK-ban van, az app internet-engedélyt
 sem kér.
 
-**Állapot: próbaváltozat (0.3).**
+**Állapot: próbaváltozat (0.3).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
+jól működnek, a sebesség 100%.
 
 ## Telepítés
 
@@ -42,11 +43,11 @@ Ismert fájlok: `.cas .com .bas .prg .tap .tzx .cdt .wav .dsk .img .zip .ep128s
 
 ## Tesztelőknek
 
-Ezeket jó lenne tudni (igazi RG476H-n az app még nem volt kipróbálva):
+Ezeket jó lenne tudni:
 
-1. Select → *Gombteszt és gépadatok*: nyomd végig az összes gombot, mozgasd a
-   karokat, és készíts róla fotót. Ha a Select nem nyitja meg a menüt, próbáld
-   a Vissza gombot.
+1. Select → *Gombteszt és gépadatok*: 120 Hz-et ír-e a mostani frissítésnél?
+   Mozgasd a két kart, nyomd be őket (L3, R3), és nyomd meg a bal alsó két
+   gombot is; készíts róluk fotót.
 2. Sikerült-e kiválasztani a mappát, és jól kezelhető-e a játékválasztó?
 3. Játszható-e a gombokkal egy olyan játék, ami billentyűket kér (Gombkiosztás,
    képernyő-billentyűzet)?
@@ -60,8 +61,9 @@ oldalra várjuk.
 
 | Gomb | Mit csinál |
 | --- | --- |
-| D-pad, bal kar | botkormány (1. port) |
-| A, B | tűz |
+| D-pad, bal kar | Joy1: a beépített botkormány, azaz az 1. port |
+| A | Joy1 tűz |
+| B | Joy1 ACC (a TVC-joystick második tűzgombja, „gyorsító”) |
 | X | SPACE |
 | Y, Start | RETURN |
 | R2 | ESC |
@@ -75,7 +77,7 @@ oldalra várjuk.
 ### Gombkiosztás játékonként
 
 Játék közben Select → *Gombkiosztás…*: minden gombhoz választható a TVC /
-Enterprise bármelyik billentyűje, az 1. vagy 2. botkormány egy iránya vagy tüze,
+Enterprise bármelyik billentyűje, a Joy1 / Joy2 egy iránya, tűz- vagy ACC gombja,
 vagy az app egy funkciója (turbó, visszatekerés, mentés…).
 
 - **Ez a játék** fül: csak a most futó játékra érvényes (a fájl neve alapján,

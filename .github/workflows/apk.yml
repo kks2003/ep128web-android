@@ -33,7 +33,13 @@ jobs:
         if: steps.files.outputs.cache-hit != 'true'
         run: |
           mkdir -p test-files/Logika
-          curl -fsSL --connect-timeout 15 --max-time 60 --retry 5 --retry-all-errors -o test-files/ep128emu_roms-2.0.11.bin http://ep128.hu/Emu/ep128emu_roms-2.0.11.bin
+          # tvc.homeserver.hu does not send its intermediate certificate
+          cat /etc/ssl/certs/ca-certificates.crt > ca.pem
+          curl -fsSL --retry 3 https://github.com/kks2003/Ep128web/raw/main/scripts/certs/zerossl-ecc-dv-ssl-ca2.pem >> ca.pem
+          for u in http://ep128.hu/Emu/ep128emu_roms-2.0.11.bin 'https://tvc.homeserver.hu/dl.php?file=ep128emu_roms-2.0.11.bin'; do
+            curl -fsSL --connect-timeout 15 --max-time 60 --retry 1 --retry-all-errors --cacert ca.pem -o test-files/ep128emu_roms-2.0.11.bin "$u" && break
+          done
+          echo '775f65b46d8b857bce468e106c1216fc3acbdbd72d84878d8f5e6fb6bb460441  test-files/ep128emu_roms-2.0.11.bin' | sha256sum -c
           curl -fsSL --connect-timeout 15 --max-time 60 --retry 5 --retry-all-errors -o test-files/Logika/NONOGRAM2026.CAS https://github.com/kks2003/Nonogram-tvc/raw/HEAD/NONOGRAM2026.CAS
       - uses: reactivecircus/android-emulator-runner@v2
         with:

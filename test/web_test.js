@@ -84,9 +84,17 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   const box = await page.locator('#screen').boundingBox();
   ok(box.width > 520 && box.x >= 0 && box.y >= 0 && box.y + box.height <= 481, 'picture fits: ' + JSON.stringify(box));
 
-  await key('BUTTON_A', true); await key('BUTTON_B', true); await key('BUTTON_A', false);
-  ok(String(await held()) === 'Joy1Fire', 'fire held while B is down: ' + await held());
+  // the ROM's copy of the keyboard matrix, row 8 (0B59h): b4 ACC, b3 FIRE
+  const row8 = async () => { await page.waitForTimeout(150); return page.evaluate(() => ep.peek(0x0B59) & 0x18); };
+  const idle = await row8();
+  await key('BUTTON_A', true);
+  ok(String(await held()) === 'Joy1Fire' && (await row8() ^ idle) === 0x08, 'A: Joy1 FIRE');
+  await key('BUTTON_B', true);
+  ok((await row8() ^ idle) === 0x18, 'A and B: FIRE and ACC');
+  await key('BUTTON_A', false);
+  ok((await row8() ^ idle) === 0x10, 'B: Joy1 ACC');
   await key('BUTTON_B', false);
+  ok(await row8() === idle, 'both released');
   await page.evaluate(() => epApp.axes([-1, 0, 0, 0, 0, 0, 0, 0]));
   ok(String(await held()) === 'Joy1Left', 'left stick: ' + await held());
   await page.evaluate(() => epApp.axes([0, 0, 0, 0, 0, 0, 0, 0]));
