@@ -11,6 +11,9 @@ pad() { for k in "$@"; do adb shell input gamepad keyevent "KEYCODE_$k"; done; }
 shot() { adb exec-out screencap -p > "test-out/$1.png"; }
 bad() { echo "FAIL $1"; FAIL=1; }
 
+# more steps than the menu has items: to its end from anywhere
+END=$(for i in $(seq 25); do printf "DPAD_DOWN "; done)
+
 # waits until the text is on the screen (web content is in the dump too)
 expect() {
   for i in 1 2 3 4 5 6 7 8 9 10; do
@@ -81,7 +84,7 @@ shot 6-key1
 pad BUTTON_SELECT
 expect 7-menu 'Játékmappa'
 # to the end of the list with the D-pad, one up, A
-pad DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_UP BUTTON_A
+pad $END DPAD_UP BUTTON_A
 sleep 4
 pad BUTTON_X
 log 8-test 'button test: .*BUTTON_X'
@@ -92,10 +95,10 @@ shot 8-test
 pad BACK
 for r in 'gyors' 'a konzol'; do
   pad BUTTON_SELECT; sleep 2
-  pad DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_UP DPAD_UP DPAD_UP BUTTON_A
+  pad $END DPAD_UP DPAD_UP DPAD_UP BUTTON_A
   sleep 2
   pad BUTTON_SELECT; sleep 1
-  pad DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+  pad $END
   expect "9-refresh-$(echo $r | cut -c1)" "Képfrissítés: $r"
   pad BUTTON_B; sleep 1
 done
