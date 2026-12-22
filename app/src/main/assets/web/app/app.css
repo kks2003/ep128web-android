@@ -56,5 +56,11 @@ body.app-game #vkbd { flex: 0 0 auto; width: 100%; box-sizing: border-box; margi
 .app-list .choose { padding: 8px 12px; }
 .app-list .choose .row { height: auto; padding: 0; margin-bottom: 5px; gap: 4px; }
 .app-list .choose .k { flex: 1 1 0; min-width: 0; min-height: 34px; padding: 2px; font-size: 14px; }
+.app-list .choose .tvc .k { font-size: 12px; }
 .app-list .sep { margin: 4px 0; font-size: 14px; opacity: .75; }
-.app-list .k.app-cur, #vkbd .k.app-cur { background: #ffd24a; color: #111; outline: 2px solid #fff; }
+/* the TVC's light keys with dark letters, dark function keys */
+#vkbd .tvc .k { flex-basis: 0; min-width: 0; padding: 0; background: #dcdacd; color: #222; }
+#vkbd .tvc .k.mod { background: #45434a; color: #eee; font-size: 10px; }
+#vkbd .tvc .k.on { background: var(--accent); color: #fff; }
+.app-list .k.app-cur { background: #ffd24a; color: #111; outline: 2px solid #fff; }
+#vkbd .k.app-cur { background: #ff9a1f !important; color: #111 !important; outline: 2px solid #fff; }

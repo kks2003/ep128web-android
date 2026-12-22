@@ -82,6 +82,7 @@ window.createMapper = ({ toast }) => {
       const b = document.getElementById('tb-kbd');
       b.click(); b.click();
     }
+    window.appPad.tvcKeyboard();
     return kbd;
   }
   function label(func) {
@@ -180,7 +181,8 @@ window.createMapper = ({ toast }) => {
     }
     chooser.append(el('div', 'sep', 'Billentyűk'));
     for (const row of pageKeys().querySelectorAll('.row')) {
-      const r = el('div', 'row');
+      const r = el('div', row.className);
+      r.style.padding = row.style.padding;
       for (const k of row.querySelectorAll('.k')) add(r, keyLabel(k), codeOf(Number(k.dataset.code)), k.style.flexGrow);
       chooser.append(r);
     }

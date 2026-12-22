@@ -39,6 +39,21 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await shot('1-first-start');
   const tap = async (n) => { await key(n, true); await key(n, false); };
   const row = () => page.evaluate(() => (document.querySelector('#app-picker .cur .name') || {}).textContent);
+  // moves the cursor of the keyboard / function list to a key
+  const reach = async (label) => {
+    const at = () => page.evaluate((l) => {
+      const c = document.querySelector('.app-cur');
+      if (!c) return 0;
+      const is = (k) => k.lastChild.textContent === l;
+      return is(c) ? 2 : [...c.closest('.row').querySelectorAll('.k')].some(is) ? 1 : 0;
+    }, label);
+    for (let i = 0; i < 40; i++) {
+      const s = await at();
+      if (s === 2) return;
+      await tap(s ? 'DPAD_RIGHT' : 'DPAD_DOWN');
+    }
+    ok(false, 'cannot reach the key ' + label);
+  };
   await tap('BUTTON_A');
   ok(await page.evaluate(() => calls.includes('folder')), 'first start: A asks for the folder');
   // the folder is chosen: a ROM package (loaded by itself) and games
@@ -79,17 +94,21 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await key('BUTTON_SELECT', true); await key('BUTTON_SELECT', false);
   ok(await page.evaluate(() => calls.includes('menu')), 'Select opens the menu');
 
+  await page.evaluate(async () => { ep.reset(true); await ep.ready(); });   // the stick moved the cursor
   await key('BUTTON_L1', true); await key('BUTTON_L1', false);
   await page.waitForTimeout(300);
   await shot('3-keyboard');
   const v = await page.locator('#vkbd').boundingBox(), sc = await page.locator('#screen').boundingBox();
   ok(v && v.y + v.height <= 481 && sc.y >= 0 && sc.y + sc.height <= v.y + 1, 'keyboard and picture fit');
-  await tap('DPAD_RIGHT'); await tap('DPAD_DOWN');     // 0 -> 1 -> Q (the nearest)
+  const layout = await page.evaluate(() => [...document.querySelectorAll('#vkbd .row')].map((r) => [...r.querySelectorAll('.k')].map((k) => k.lastChild.textContent).join(' ')));
+  ok(layout.join('|') === 'Í 0 1 2 3 4 5 6 7 8 9 Ö Ü Ó * ^ INS ESC|@ ; Q W E R T Z U I O P Ő Ú [ ] DEL|< \\ A S D F G H J K L É Á Ű RETURN|LOCK SHIFT Y X C V B N M , . - SHIFT|CTRL SPACE ALT',
+    "the real TVC's keyboard: " + layout.join(' | '));
+  await reach('Q');
   await key('BUTTON_A', true); await page.waitForTimeout(150); await key('BUTTON_A', false);
   await tap('BUTTON_X');
   await page.waitForTimeout(400);
   const typed = (await page.evaluate(() => ep.screenText())).trim().split('\n').pop().trim();
-  ok(/^[qw]$/i.test(typed), 'typed with the pad: ' + typed);
+  ok(/^q$/i.test(typed), 'typed with the pad: ' + typed);
   await tap('BUTTON_Y'); await page.waitForTimeout(200); await tap('BUTTON_Y'); await page.waitForTimeout(300);
   await tap('BUTTON_B');
   ok(await page.evaluate(() => document.getElementById('vkbd').hidden), 'B closes the keyboard');
@@ -130,10 +149,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
     await page.evaluate(() => epApp.action('map'));
     await tap('DPAD_DOWN'); await tap('DPAD_DOWN'); await shot('6-map');
     await tap('BUTTON_A');
-    for (let i = 0; i < 20 && await page.evaluate(() => document.querySelector('.app-cur').textContent) !== '1'; i++)
-      await tap(i < 4 ? 'DPAD_UP' : 'DPAD_LEFT');
-    if (await page.evaluate(() => document.querySelector('.app-cur').textContent) !== '1')
-      ok(false, 'key 1 not reached: ' + await page.evaluate(() => document.querySelector('.app-cur').textContent));
+    await reach('1');
     await shot('7-choose');
     await tap('BUTTON_A');
     ok(/1 billentyű/.test(await page.evaluate(() => document.querySelector('#app-map .cur .func').textContent)), 'the list shows it');

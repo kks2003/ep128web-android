@@ -104,6 +104,7 @@
       case 'kbd':
         kbdRelease();
         $('tb-kbd').click();
+        window.appPad.tvcKeyboard();
         if (kbdOpen()) { kbdGrid = kbdGrid || window.appPad.grid($('vkbd')); kbdGrid.get(); }
         break;
       case 'map': picker.close(); if (kbdOpen()) action('kbd'); mapper.open(); break;
@@ -277,6 +278,7 @@
     const kbd = $('vkbd');
     const fit = () => document.body.style.setProperty('--app-kbd', kbd.hidden ? '0px' : kbd.offsetHeight + 'px');
     new ResizeObserver(fit).observe(kbd);
+    new MutationObserver(window.appPad.tvcKeyboard).observe(kbd, { childList: true });
     // the page's status line is hidden in the game view
     new MutationObserver(() => {
       const s = $('st-msg').textContent;

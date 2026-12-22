@@ -70,7 +70,8 @@ pad BUTTON_A
 log 6-game 'app: opened NONOGRAM2026'
 sleep 12
 # the on-screen keyboard with the buttons: key 1 starts an easy puzzle
-pad BUTTON_L1 DPAD_RIGHT
+pad BUTTON_L1 DPAD_RIGHT DPAD_RIGHT
+sleep 1
 shot 6-keyboard
 adb shell input gamepad keyevent --longpress KEYCODE_BUTTON_A
 pad BUTTON_B

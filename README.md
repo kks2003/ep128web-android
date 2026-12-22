@@ -87,7 +87,7 @@ vagy az app egy funkciója (turbó, visszatekerés, mentés…).
 
 ### Képernyő-billentyűzet gombokkal
 
-L1 nyitja meg. D-pad: választás, **A**: a kijelölt billentyű (nyomva tartható),
+L1 nyitja meg; TVC-nél az igazi gép kiosztását követi. D-pad: választás, **A**: a kijelölt billentyű (nyomva tartható),
 **X**: SPACE, **Y**: DEL, **Start**: RETURN, **B** vagy L1: bezárás. A SHIFT, CTRL
 és ALT a következő billentyűig lenyomva marad. Érintéssel is működik.
 

@@ -53,6 +53,41 @@ window.appPad = {
     };
   },
 
+  // The page's TVC keyboard in the order of the real machine's keys (from a
+  // photo). The real one has no arrow keys: it has a joystick, here the D-pad.
+  // Row: [left margin, right margin in % of the width, keys: matrix code or [code, width]]
+  tvcKeyboard() {
+    const ROWS = [
+      [0, 0, [0x1F, 0x4B, 0x19, 0x1E, 0x1D, 0x1B, 0x1C, 0x1A, 0x18, 0x28, 0x2A, 0x2C, 0x2B, 0x2D, 0x24, 0x23, 0x47, 0x38]],
+      [2, 2.5, [0x27, 0x17, 0x11, 0x16, 0x15, 0x13, 0x14, 0x12, 0x10, 0x48, 0x4A, 0x4C, 0x4D, 0x36, 0x25, 0x21, 0x2E]],
+      [3, 9, [0x22, 0x20, 0x0E, 0x0D, 0x0B, 0x0C, 0x0A, 0x08, 0x30, 0x32, 0x34, 0x33, 0x35, 0x01, [0x3E, 1.5]]],
+      [2.5, 17, [0x09, [0x07, 1.5], 0x06, 0x05, 0x03, 0x04, 0x02, 0x00, 0x40, 0x42, 0x44, 0x43, [0x45, 1.5]]],
+      [14, 23, [[0x0F, 1.5], [0x46, 8], [0x3F, 1.5]]]
+    ];
+    const box = document.getElementById('vkbd');
+    const ret = box.querySelector('[data-code="' + 0x3E + '"]');
+    // drawn again for each machine; the Enterprise's stays as it is
+    if (!ret || ret.lastChild.textContent !== 'RETURN' || box.querySelector('.tvc')) return;
+    const keys = new Map([...box.querySelectorAll('.k')].map((k) => [Number(k.dataset.code), k]));
+    // SHIFT + 0 is &, the page does not show it
+    const amp = document.createElement('small');
+    amp.textContent = '&';
+    if (!keys.get(0x4B).querySelector('small')) keys.get(0x4B).prepend(amp);
+    box.textContent = '';
+    for (const [left, right, codes] of ROWS) {
+      const r = document.createElement('div');
+      r.className = 'row tvc';
+      r.style.padding = '0 ' + right + '% 0 ' + left + '%';
+      for (const c of codes) {
+        const [code, width] = Array.isArray(c) ? c : [c, 1];
+        const k = keys.get(code);
+        k.style.flexGrow = width;
+        r.append(k);
+      }
+      box.append(r);
+    }
+  },
+
   // stops the machine while a full-screen list is open
   pauser() {
     let here = false;
