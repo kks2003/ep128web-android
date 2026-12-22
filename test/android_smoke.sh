@@ -68,12 +68,19 @@ expect 6-restart 'NONOGRAM2026'
 log 6-library 'app: library TVC, 2 files'
 pad BUTTON_A
 log 6-game 'app: opened NONOGRAM2026'
-sleep 5
+sleep 12
+# the on-screen keyboard with the buttons: key 1 starts an easy puzzle
+pad BUTTON_L1 DPAD_RIGHT
+shot 6-keyboard
+adb shell input gamepad keyevent --longpress KEYCODE_BUTTON_A
+pad BUTTON_B
+sleep 3
+shot 6-key1
 
 pad BUTTON_SELECT
 expect 7-menu 'Játékmappa'
 # to the end of the list with the D-pad, one up, A
-pad DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_UP BUTTON_A
+pad DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_UP BUTTON_A
 sleep 4
 pad BUTTON_X
 log 8-test 'button test: .*BUTTON_X'

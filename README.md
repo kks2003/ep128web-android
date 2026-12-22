@@ -5,12 +5,12 @@ Videoton TVC) Android-appként, kézikonzolra: Anbernic RG476H (Android 13).
 Teljesen net nélkül működik: minden az APK-ban van, az app internet-engedélyt
 sem kér.
 
-**Állapot: próbaváltozat (0.2).**
+**Állapot: próbaváltozat (0.3).**
 
 ## Telepítés
 
 1. Töltsd le az APK-t (bejelentkezés nem kell):
-   **[ep128web-android-0.2.apk](apk/ep128web-android-0.2.apk)** (a megnyíló
+   **[ep128web-android-0.3.apk](apk/ep128web-android-0.3.apk)** (a megnyíló
    oldalon a letöltés gomb).
 2. A microSD-n csinálj egy mappát, például `TVC`, és tedd bele a játékokat
    (almappák is lehetnek) és az `ep128emu_roms-2.0.11.bin` ROM-csomagot
@@ -48,13 +48,15 @@ Ezeket jó lenne tudni (igazi RG476H-n az app még nem volt kipróbálva):
    karokat, és készíts róla fotót. Ha a Select nem nyitja meg a menüt, próbáld
    a Vissza gombot.
 2. Sikerült-e kiválasztani a mappát, és jól kezelhető-e a játékválasztó?
-3. Jó-e a hang, a sebesség és a görgetés?
-4. Kilépés és újraindítás után megmaradt-e a ROM és a gyorsmentés?
+3. Játszható-e a gombokkal egy olyan játék, ami billentyűket kér (Gombkiosztás,
+   képernyő-billentyűzet)?
+4. Jó-e a hang, a sebesség és a görgetés?
+5. Kilépés és újraindítás után megmaradt-e a ROM és a gyorsmentés?
 
 A visszajelzést az [Issues](https://github.com/kks2003/ep128web-android/issues)
 oldalra várjuk.
 
-## Gombok játék közben
+## Gombok játék közben (alapkiosztás)
 
 | Gomb | Mit csinál |
 | --- | --- |
@@ -67,7 +69,27 @@ oldalra várjuk.
 | R1 | turbó be / ki |
 | L2 | vissza 5 másodpercet (az első megnyomás bekapcsolja) |
 | L3, R3 | játékválasztó |
+| Jobb kar | szabad, kiosztható |
 | Select, Vissza | menü (játékválasztó, mappa, betöltés, gyorsmentés, reset, teljes felület, gombteszt, kilépés) |
+
+### Gombkiosztás játékonként
+
+Játék közben Select → *Gombkiosztás…*: minden gombhoz választható a TVC /
+Enterprise bármelyik billentyűje, az 1. vagy 2. botkormány egy iránya vagy tüze,
+vagy az app egy funkciója (turbó, visszatekerés, mentés…).
+
+- **Ez a játék** fül: csak a most futó játékra érvényes (a fájl neve alapján,
+  a játék indításakor magától bekapcsol). **Minden játék** fül: az
+  alapkiosztás. L1 / R1 vált köztük.
+- **A** módosítás, **X** az adott gomb visszaállítása, **Y** kétszer: minden gomb
+  vissza, **B** kész. A ● jelzi az adott fülön módosított gombokat.
+- A Select nem osztható ki, hogy a menü mindig elérhető legyen.
+
+### Képernyő-billentyűzet gombokkal
+
+L1 nyitja meg. D-pad: választás, **A**: a kijelölt billentyű (nyomva tartható),
+**X**: SPACE, **Y**: DEL, **Start**: RETURN, **B** vagy L1: bezárás. A SHIFT, CTRL
+és ALT a következő billentyűig lenyomva marad. Érintéssel is működik.
 
 A *Teljes Ep128web-felület* a weboldal összes beállítását mutatja (gépválasztás,
 lemezek, kártyák, képernyő-effektek); a Vissza gomb visszavisz a játékhoz. A

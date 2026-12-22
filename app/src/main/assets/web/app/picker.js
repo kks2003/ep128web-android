@@ -2,25 +2,19 @@
 // used with the console's buttons (or by touch).
 'use strict';
 window.createPicker = ({ toast, waitState, pageState, open }) => {
+  const { store, repeater, pauser } = window.appPad;
   const GAME = /\.(cas|com|bas|prg|tap|tzx|cdt|wav|dsk|img|zip|ep128s|ep128d)$/i;
   const ROMS = /rom.*\.bin$/i;
   const TABS = [['all', 'Mind'], ['fav', '★ Kedvencek'], ['recent', 'Legutóbbiak']];
   const MAX_RECENT = 30, MAX_FOLDER_FILES = 60;
 
-  const store = (k, v) => {
-    try {
-      if (v === undefined) return JSON.parse(localStorage.getItem('epapp.' + k));
-      localStorage.setItem('epapp.' + k, JSON.stringify(v));
-    } catch (e) { }
-    return null;
-  };
-
   let lib = store('library') || { folder: null, files: [] };   // files: [name, folder, id, size]
   const fav = new Set(store('fav') || []);
   let recent = store('recent') || [];
   let tab = 'all', items = [], sel = 0, last = null;
-  let box = null, listBox, scanning = false, pausedHere = false, starting = false;
-  let repeat = 0, repeatKey = '';
+  let box = null, listBox, scanning = false, starting = false;
+  let rep;
+  const setPause = pauser();        // no sound or play behind the list
 
   const isOpen = () => !!box;
   const el = (tag, cls, text) => {
@@ -32,25 +26,18 @@ window.createPicker = ({ toast, waitState, pageState, open }) => {
   const title = (f) => f[0].replace(/\.[^.]+$/, '').replace(/_/g, ' ');
   const letter = (f) => title(f).trim().charAt(0).toUpperCase();
 
-  function setPause(on) {              // no sound or play behind the list
-    let p = false;
-    try { p = ep.state().paused; } catch (e) { return; }
-    if (on === p || (!on && !pausedHere)) return;
-    document.getElementById('btn-pause').click();
-    pausedHere = on;
-  }
-
   function show() {
     if (box) return;
     box = el('div');
     box.id = 'app-picker';
+    box.className = 'app-list';
     document.body.append(box);
     if (pageState() === 'ready') setPause(true);
     draw();
   }
   function close() {
     if (!box) return;
-    stopRepeat();
+    rep.stop();
     box.remove();
     box = null;
     setPause(false);
@@ -179,8 +166,8 @@ window.createPicker = ({ toast, waitState, pageState, open }) => {
     const turn = (d) => { tab = TABS[(TABS.findIndex((t) => t[0] === tab) + d + TABS.length) % TABS.length][0]; draw(); };
     switch (b) {
       // a single step goes round at the ends, a held button stops there
-      case 'DPAD_UP': select(sel === 0 && !repeat ? items.length - 1 : sel - 1); break;
-      case 'DPAD_DOWN': select(sel === items.length - 1 && !repeat ? 0 : sel + 1); break;
+      case 'DPAD_UP': select(sel === 0 && !rep.running() ? items.length - 1 : sel - 1); break;
+      case 'DPAD_DOWN': select(sel === items.length - 1 && !rep.running() ? 0 : sel + 1); break;
       case 'DPAD_LEFT': select(sel - page()); break;
       case 'DPAD_RIGHT': select(sel + page()); break;
       case 'BUTTON_L1': turn(-1); break;
@@ -198,19 +185,9 @@ window.createPicker = ({ toast, waitState, pageState, open }) => {
     }
   }
 
-  function stopRepeat() { clearTimeout(repeat); repeat = 0; repeatKey = ''; }
-  function buttons(pressed, held) {
-    if (repeatKey && !held.has(repeatKey)) stopRepeat();
-    for (const b of pressed) {
-      stopRepeat();
-      press(b);
-      if (box && b.startsWith('DPAD_') && b !== 'DPAD_CENTER') {
-        repeatKey = b;
-        const again = () => { press(b); repeat = setTimeout(again, 60); };
-        repeat = setTimeout(again, 400);
-      }
-    }
-  }
+  rep = repeater(press);
+  const stopRepeat = rep.stop;
+  const buttons = (pressed, held) => rep.buttons(pressed, held, isOpen);
 
   // the folder's files from Android
   async function library(o) {

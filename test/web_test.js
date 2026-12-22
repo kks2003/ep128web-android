@@ -84,7 +84,15 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await shot('3-keyboard');
   const v = await page.locator('#vkbd').boundingBox(), sc = await page.locator('#screen').boundingBox();
   ok(v && v.y + v.height <= 481 && sc.y >= 0 && sc.y + sc.height <= v.y + 1, 'keyboard and picture fit');
-  await key('BUTTON_L1', true); await key('BUTTON_L1', false);
+  await tap('DPAD_RIGHT'); await tap('DPAD_DOWN');     // 0 -> 1 -> Q (the nearest)
+  await key('BUTTON_A', true); await page.waitForTimeout(150); await key('BUTTON_A', false);
+  await tap('BUTTON_X');
+  await page.waitForTimeout(400);
+  const typed = (await page.evaluate(() => ep.screenText())).trim().split('\n').pop().trim();
+  ok(/^[qw]$/i.test(typed), 'typed with the pad: ' + typed);
+  await tap('BUTTON_Y'); await page.waitForTimeout(200); await tap('BUTTON_Y'); await page.waitForTimeout(300);
+  await tap('BUTTON_B');
+  ok(await page.evaluate(() => document.getElementById('vkbd').hidden), 'B closes the keyboard');
 
   await page.evaluate(() => ep.type('A=42\n'));
   await page.evaluate(() => epApp.action('save'));
@@ -116,6 +124,29 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
     await key('DPAD_LEFT', true);
     ok(String(await held()) === 'Joy1Left', 'the A that started the game does not fire: ' + await held());
     await key('BUTTON_A', false); await key('DPAD_LEFT', false);
+    // the button map of this game: X = key 1
+    const pressX = async () => { await key('BUTTON_X', true); const h = String(await held()); await key('BUTTON_X', false); return h; };
+    ok(await pressX() === 'Space', 'X by default: SPACE');
+    await page.evaluate(() => epApp.action('map'));
+    await tap('DPAD_DOWN'); await tap('DPAD_DOWN'); await shot('6-map');
+    await tap('BUTTON_A');
+    for (let i = 0; i < 20 && await page.evaluate(() => document.querySelector('.app-cur').textContent) !== '1'; i++)
+      await tap(i < 4 ? 'DPAD_UP' : 'DPAD_LEFT');
+    if (await page.evaluate(() => document.querySelector('.app-cur').textContent) !== '1')
+      ok(false, 'key 1 not reached: ' + await page.evaluate(() => document.querySelector('.app-cur').textContent));
+    await shot('7-choose');
+    await tap('BUTTON_A');
+    ok(/1 billentyű/.test(await page.evaluate(() => document.querySelector('#app-map .cur .func').textContent)), 'the list shows it');
+    await tap('BUTTON_B');
+    ok(await pressX() === 'Digit1', 'X in this game: key 1');
+    await page.evaluate(() => { const i = document.getElementById('file-any'); const d = new DataTransfer(); d.items.add(new File(['x'], 'masik.txt')); i.files = d.files; i.dispatchEvent(new Event('change')); });
+    ok(await pressX() === 'Space', 'X in another game: SPACE again');
+    await page.evaluate(() => epApp.action('picker'));
+    await tap('BUTTON_A'); await page.waitForTimeout(500);
+    ok(await pressX() === 'Digit1', 'back in the first game: key 1');
+    await page.evaluate(() => epApp.axes([0, 0, 1, 0, 0, 0, 0, 0]));
+    ok((await held()).length === 0, 'right stick does nothing by default');
+    await page.evaluate(() => epApp.axes([0, 0, 0, 0, 0, 0, 0, 0]));
     await page.waitForTimeout(12000);
     ok(await page.evaluate(() => JSON.parse(localStorage.getItem('epapp.recent'))[0]) === '1', 'kept among the recent ones');
     await shot('5-game');

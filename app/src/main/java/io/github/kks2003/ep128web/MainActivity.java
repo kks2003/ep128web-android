@@ -224,9 +224,9 @@ public class MainActivity extends Activity {
         if (isFinishing() || (menu != null && menu.isShowing())) return;
         String[] items = {
                 "Játékválasztó", "Játékmappa kiválasztása…", "Egy fájl betöltése…", "Gyorsmentés", "Gyorsmentés betöltése",
-                "Képernyő-billentyűzet be / ki", "Turbó be / ki", "Reset", "Hideg reset",
+                "Gombkiosztás…", "Képernyő-billentyűzet be / ki", "Turbó be / ki", "Reset", "Hideg reset",
                 "Teljes Ep128web-felület", "Gombteszt és gépadatok", "Kilépés"};
-        String[] acts = {"picker", null, null, "save", "load", "kbd", "turbo", "reset", "cold", "ui", "test", null};
+        String[] acts = {"picker", null, null, "save", "load", "map", "kbd", "turbo", "reset", "cold", "ui", "test", null};
         menu = new AlertDialog.Builder(this)
                 .setTitle("Ep128web")
                 .setItems(items, (d, i) -> {

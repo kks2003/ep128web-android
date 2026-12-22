@@ -4,16 +4,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
 
-  // What each button does: a key name of ep.keyDown (KeyboardEvent.code or
-  // Joy1…), or '!' + an action below.
-  const MAP = {
-    DPAD_UP: 'Joy1Up', DPAD_DOWN: 'Joy1Down', DPAD_LEFT: 'Joy1Left', DPAD_RIGHT: 'Joy1Right',
-    BUTTON_A: 'Joy1Fire', BUTTON_B: 'Joy1Fire', BUTTON_X: 'Space', BUTTON_Y: 'Enter',
-    BUTTON_START: 'Enter', BUTTON_SELECT: '!menu', BUTTON_MODE: '!menu',
-    BUTTON_L1: '!kbd', BUTTON_R1: '!turbo', BUTTON_L2: '!rewind', BUTTON_R2: 'Escape',
-    BUTTON_THUMBL: '!picker', BUTTON_THUMBR: '!picker'
-  };
-
   // held inputs; the same button may come both as a key and as an axis, and
   // two buttons may press the same key
   const keysDown = new Set();
@@ -36,7 +26,7 @@
     activeButtons = now;
     const chooser = $('chooser');
     const inChooser = !!chooser && !chooser.hidden;
-    const modal = !!testBox || inChooser || picker.isOpen();
+    const modal = !!testBox || inChooser || picker.isOpen() || mapper.isOpen() || kbdOpen();
     if (wasModal && !modal) blocked = new Set(before);
     wasModal = modal;
     for (const b of blocked) if (!now.has(b)) blocked.delete(b);
@@ -44,12 +34,15 @@
     if (testBox) return;
     if (inChooser) { pressed.forEach((b) => chooserButton(chooser, b)); return; }
     if (picker.isOpen()) { picker.buttons(pressed, now); return; }
+    if (mapper.isOpen()) { mapper.buttons(pressed, now); return; }
+    if (kbdOpen()) { keyboard(pressed, now); return; }
+    kbdKeys.stop();
     for (const b of pressed) {
-      const m = MAP[b];
+      const m = mapper.func(b);
       if (m && m[0] === '!') action(m.slice(1));
     }
-    if (picker.isOpen()) return;
-    setKeys(new Set([...now].filter((b) => !blocked.has(b)).map((b) => MAP[b]).filter((m) => m && m[0] !== '!')));
+    if (picker.isOpen() || mapper.isOpen() || kbdOpen()) return;
+    setKeys(new Set([...now].filter((b) => !blocked.has(b)).map((b) => mapper.func(b)).filter((m) => m && m[0] !== '!')));
   }
 
   function setKeys(want) {
@@ -72,6 +65,31 @@
     } else if (b === 'BUTTON_B') $('chooser-cancel').click();
   }
 
+  // --- the on-screen keyboard: D-pad and A as well as touch ---
+  const kbdOpen = () => document.body.classList.contains('app-game') && !!$('vkbd') && !$('vkbd').hidden;
+  let kbdGrid = null, kbdHeld = null;
+  const touch = (k, type) => k.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 99 }));
+  function kbdRelease() { if (kbdHeld) touch(kbdHeld, 'pointerup'); kbdHeld = null; }
+  const kbdKeys = window.appPad.repeater((b) => {
+    if (b.startsWith('DPAD_')) { kbdRelease(); kbdGrid.move(b); }
+  });
+  // buttons of the most used keys, by their matrix codes
+  const KBD_QUICK = { BUTTON_X: 0x46, BUTTON_Y: 0x2E, BUTTON_START: 0x3E };   // space, delete, return
+  function keyboard(pressed, held) {
+    if (!kbdGrid) kbdGrid = window.appPad.grid($('vkbd'));
+    if (![...held].some((b) => b === 'BUTTON_A' || KBD_QUICK[b])) kbdRelease();
+    for (const b of pressed) {
+      const quick = KBD_QUICK[b];
+      if (b === 'BUTTON_A' || quick) {
+        kbdRelease();
+        kbdHeld = quick ? $('vkbd').querySelector('[data-code="' + quick + '"]') : kbdGrid.get();
+        if (kbdHeld) touch(kbdHeld, 'pointerdown');
+      } else if (b === 'BUTTON_B' || mapper.func(b) === '!kbd') { action('kbd'); return; }
+      else if (b === 'BUTTON_SELECT' || b === 'BUTTON_MODE') { action('menu'); return; }
+    }
+    kbdKeys.buttons(pressed.filter((b) => b.startsWith('DPAD_')), held, kbdOpen);
+  }
+
   function shortcut(code) {             // the page's own Alt shortcuts
     const o = { code, altKey: true, bubbles: true, cancelable: true };
     document.body.dispatchEvent(new KeyboardEvent('keydown', o));
@@ -81,22 +99,27 @@
   function action(name) {
     switch (name) {
       case 'menu': window.Android && Android.menu(); break;
-      case 'save': shortcut('Digit1'); toast('Gyorsmentés: 1. hely'); break;
-      case 'load': shortcut('Digit5'); break;
-      case 'kbd': $('tb-kbd').click(); break;
+      case 'save': shortcut('Digit1'); store('savedgame', mapper.game()); toast('Gyorsmentés: 1. hely'); break;
+      case 'load': shortcut('Digit5'); mapper.setGame(store('savedgame') || mapper.game()); break;
+      case 'kbd':
+        kbdRelease();
+        $('tb-kbd').click();
+        if (kbdOpen()) { kbdGrid = kbdGrid || window.appPad.grid($('vkbd')); kbdGrid.get(); }
+        break;
+      case 'map': picker.close(); if (kbdOpen()) action('kbd'); mapper.open(); break;
       case 'turbo':
         $('btn-turbo').click();
         toast($('btn-turbo').classList.contains('on') ? 'Turbó be' : 'Turbó ki');
         break;
       case 'rewind':
-        if (!$('rw-on').checked) { $('rw-on').click(); toast('Visszatekerés bekapcsolva: innentől L2 = vissza 5 mp'); }
+        if (!$('rw-on').checked) { $('rw-on').click(); toast('Visszatekerés bekapcsolva: innentől a gomb 5 mp-et ugrik vissza'); }
         else shortcut('KeyB');
         break;
       case 'reset': $('btn-reset').click(); break;
       case 'cold': $('btn-cold').click(); break;
-      case 'picker': picker.open(); break;
-      case 'ui': picker.close(); document.body.classList.remove('app-game'); break;
-      case 'test': picker.close(); showTest(); break;
+      case 'picker': mapper.close(); picker.open(); break;
+      case 'ui': picker.close(); mapper.close(); document.body.classList.remove('app-game'); break;
+      case 'test': picker.close(); mapper.close(); showTest(); break;
     }
   }
 
@@ -151,6 +174,9 @@
     axesDown = new Set();
     activeButtons = new Set();
     picker.stopRepeat();
+    mapper.stopRepeat();
+    kbdKeys.stop();
+    kbdRelease();
     setKeys(new Set());
   }
 
@@ -168,6 +194,8 @@
     return pageState();
   }
 
+  const { store } = window.appPad;
+  const mapper = window.createMapper({ toast });
   const picker = window.createPicker({ toast, waitState, pageState, open: (l) => window.epApp.open(l) });
 
   window.epApp = {
@@ -187,6 +215,10 @@
       if (a[1] > 0.5 || a[5] > 0.5) s.add('DPAD_DOWN');
       if (a[6] > 0.5) s.add('BUTTON_L2');
       if (a[7] > 0.5) s.add('BUTTON_R2');
+      if (a[2] < -0.5) s.add('RS_LEFT');
+      if (a[2] > 0.5) s.add('RS_RIGHT');
+      if (a[3] < -0.5) s.add('RS_UP');
+      if (a[3] > 0.5) s.add('RS_DOWN');
       axesDown = s;
       update();
     },
@@ -199,6 +231,8 @@
       const chooser = $('chooser');
       if (chooser && !chooser.hidden) { $('chooser-cancel').click(); return true; }
       if (picker.isOpen()) { picker.close(); return true; }
+      if (mapper.isOpen()) { mapper.back(); return true; }
+      if (kbdOpen()) { action('kbd'); return true; }
       if (!document.body.classList.contains('app-game')) { document.body.classList.add('app-game'); return true; }
       return false;
     },
@@ -248,6 +282,11 @@
       const s = $('st-msg').textContent;
       if (s && !picker.isOpen() && document.body.classList.contains('app-game')) toast(s);
     }).observe($('st-msg'), { childList: true, characterData: true, subtree: true });
+    // the game whose button map is used: the file loaded last
+    $('file-any').addEventListener('change', (e) => {
+      const f = [...e.target.files].find((x) => !/rom.*\.bin$|\.rom$/i.test(x.name));
+      if (f) mapper.setGame(f.name);
+    }, true);
     picker.start();
   });
 })();
