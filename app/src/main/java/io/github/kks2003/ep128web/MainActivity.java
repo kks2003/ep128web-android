@@ -29,6 +29,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.ListView;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -231,7 +232,19 @@ public class MainActivity extends Activity {
                     else js("epApp.action(" + quote(acts[i]) + ")");
                 })
                 .create();
+        // A and B by hand: not every pad's key table maps them to OK and Back
+        menu.setOnKeyListener((d, code, e) -> {
+            if (code != KeyEvent.KEYCODE_BUTTON_A && code != KeyEvent.KEYCODE_BUTTON_B) return false;
+            if (e.getAction() == KeyEvent.ACTION_UP) {
+                ListView list = menu.getListView();
+                int i = list.getSelectedItemPosition();
+                if (code == KeyEvent.KEYCODE_BUTTON_B) menu.dismiss();
+                else if (i >= 0) list.performItemClick(list.getSelectedView(), i, list.getItemIdAtPosition(i));
+            }
+            return true;
+        });
         menu.show();
+        menu.getListView().requestFocus();
     }
 
     // --- files ---

@@ -8,7 +8,7 @@ FAIL=0
 
 # waits until the text is on the screen (web content is in the dump too)
 expect() {
-  for i in $(seq 1 20); do
+  for i in $(seq 1 10); do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb shell cat /sdcard/ui.xml > "test-out/$1.xml" 2>/dev/null
     if grep -q "$2" "test-out/$1.xml"; then
@@ -25,12 +25,18 @@ expect() {
 
 adb install -r ep128web-android.apk || exit 1
 adb logcat -c
+# the console's screen
+adb shell wm size 960x1280
+adb shell wm density 320
 adb shell am start -W -n $PKG/.MainActivity
 expect 1-start 'ep128emu_roms'
 adb shell input gamepad keyevent KEYCODE_BUTTON_SELECT
-expect 2-menu 'Gombteszt'
-XY=$(tr '>' '\n' < test-out/2-menu.xml | grep 'text="Gombteszt' | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
-adb shell input tap $XY
+expect 2-menu 'Teljes Ep128web'
+# to the end of the list with the D-pad, one up, A
+for i in 1 2 3 4 5 6 7 8 9 10 11; do adb shell input gamepad keyevent KEYCODE_DPAD_DOWN; done
+adb shell input gamepad keyevent KEYCODE_DPAD_UP
+adb exec-out screencap -p > test-out/2-menu-selected.png
+adb shell input gamepad keyevent KEYCODE_BUTTON_A
 expect 3-test 'WebView'
 adb shell input gamepad keyevent KEYCODE_BUTTON_X
 expect 4-button 'BUTTON_X'
@@ -38,6 +44,6 @@ tr '>' '\n' < test-out/4-button.xml | grep -o 'text="[^"]*"' | grep -v '""'
 adb shell input keyevent KEYCODE_BACK
 expect 5-back 'ep128emu_roms'
 adb logcat -d > test-out/logcat.txt
-grep -E 'chromium.*CONSOLE|AndroidRuntime|FATAL' test-out/logcat.txt | head -40
+grep -E 'chromium.*CONSOLE|E AndroidRuntime|FATAL' test-out/logcat.txt | head -40
 if grep -q "FATAL EXCEPTION" test-out/logcat.txt; then echo "FAIL crash"; FAIL=1; fi
 exit $FAIL
