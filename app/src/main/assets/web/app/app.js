@@ -312,46 +312,64 @@
     }).catch((e) => toast('Nem sikerült menteni: ' + e.message));
   };
 
-  // --- sound: the app's own buffer, with less delay (audio-worklet.js) ---
-  const audio = { ctx: null, avg: 0, target: 0, empty: 0, drops: 0 };
-  if (window.AudioWorklet && window.AudioWorkletNode) {
-    const add = AudioWorklet.prototype.addModule;
-    AudioWorklet.prototype.addModule = function (url, ...a) {
-      // as a blob: a worklet's own request may not reach the app's asset server
-      return fetch('app/audio-worklet.js').then((r) => {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.text();
-      }).then((t) => {
-        const own = URL.createObjectURL(new Blob([t], { type: 'application/javascript' }));
-        return add.call(this, own).finally(() => URL.revokeObjectURL(own));
-      }).catch((e) => {
-        console.warn('app: own sound output failed: ' + e.message);
-        return add.call(this, url, ...a);
-      });
-    };
+  // --- sound: straight to Android's low latency output (SoundOut.java) ---
+  // The page's own output (an AudioWorklet) stays for its recordings, but is not
+  // heard; without the Android output everything is as in a browser.
+  const audio = { ctx: null, direct: false };
+  if (window.AudioWorkletNode && window.Android && Android.soundOpen) {
+    const LOST = -0x80000000;
+    const PAGE_TARGET = 0.06;           // the page holds the level it is told here
     const Node = window.AudioWorkletNode;
     window.AudioWorkletNode = class extends Node {
       constructor(ctx, name, o) {
         super(ctx, name, o);
         if (name !== 'ep-output') return;
-        const ch = new MessageChannel();
-        this.port.postMessage({ stats: ch.port2 }, [ch.port2]);
         audio.ctx = ctx;
-        ch.port1.onmessage = (e) => {
-          const { ms, ...rest } = e.data;
-          Object.assign(audio, rest);
-          audio.avg = audio.avg ? audio.avg * 0.9 + ms * 0.1 : ms;
+        audio.direct = Android.soundOpen(ctx.sampleRate);
+        if (!audio.direct) return;
+        const real = this.port;
+        let told = null;
+        const port = {
+          postMessage(d) {
+            if (audio.direct) {
+              const error = Android.sound(pcm(d));
+              if (error !== LOST) {
+                if (told) told({ data: Math.max(0, Math.round(PAGE_TARGET * ctx.sampleRate) + error) });
+              } else if (!(audio.direct = Android.soundOpen(ctx.sampleRate))) {
+                console.warn('app: sound output lost');
+                Node.prototype.connect.call(node, ctx.destination);
+              }
+            }
+            real.postMessage(d);
+          },
+          get onmessage() { return told; },
+          set onmessage(f) { told = f; real.onmessage = (e) => { if (!audio.direct && f) f(e); }; }
         };
+        const node = this;
+        Object.defineProperty(this, 'port', { value: port });
+      }
+      connect(to, ...a) {
+        return audio.direct && to === audio.ctx.destination ? to : super.connect(to, ...a);
       }
     };
   }
+  // 16-bit samples as base64: the bridge takes only text
+  function pcm(f) {
+    const b = new Uint8Array(f.length * 2);
+    for (let i = 0; i < f.length; i++) {
+      const v = Math.max(-32768, Math.min(32767, Math.round(f[i] * 32767)));
+      b[i * 2] = v; b[i * 2 + 1] = v >> 8;
+    }
+    let s = '';
+    for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    return btoa(s);
+  }
   function audioInfo() {
     const c = audio.ctx;
+    if (audio.direct) return Android.soundInfo();
     if (!c) return 'nincs';
-    const ms = (s) => (s === undefined ? '?' : Math.round(s * 1000));
-    return 'puffer ' + Math.round(audio.avg) + ' ms (cél ' + Math.round(audio.target) + '), Android ' + ms(c.baseLatency) +
-      ' + ' + ms(c.outputLatency) + ' ms, ' + c.sampleRate + ' Hz, kifogyott ' + audio.empty + '×, eldobott ' + audio.drops +
-      '×' + (c.state === 'running' ? '' : ', ' + c.state);
+    const ms = (x) => (x === undefined ? '?' : Math.round(x * 1000));
+    return 'böngészőé, ' + ms(c.baseLatency) + ' + ' + ms(c.outputLatency) + ' ms, ' + c.sampleRate + ' Hz, ' + c.state;
   }
 
   // the page's full screen button (also F10): the app's own full-screen view

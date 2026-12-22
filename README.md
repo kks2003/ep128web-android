@@ -5,13 +5,13 @@ Videoton TVC) Android-appként, kézikonzolra: Anbernic RG476H (Android 13).
 Teljesen net nélkül működik: minden az APK-ban van, az app internet-engedélyt
 sem kér.
 
-**Állapot: próbaváltozat (0.6).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
+**Állapot: próbaváltozat (0.7).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
 jól működnek, a sebesség 100%.
 
 ## Telepítés
 
 1. Töltsd le az APK-t (bejelentkezés nem kell):
-   **[ep128web-android-0.6.apk](apk/ep128web-android-0.6.apk)** (a megnyíló
+   **[ep128web-android-0.7.apk](apk/ep128web-android-0.7.apk)** (a megnyíló
    oldalon a letöltés gomb).
 2. A microSD-n csinálj egy mappát, például `TVC`, és tedd bele a játékokat
    (almappák is lehetnek) és az `ep128emu_roms-2.0.11.bin` ROM-csomagot

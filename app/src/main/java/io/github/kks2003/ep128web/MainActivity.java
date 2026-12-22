@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private AlertDialog menu;
+    private SoundOut sound;
     private String lastAxes = "";
     /** Files picked in the system's file dialog, served under OPENED + index. */
     private final List<Uri> opened = Collections.synchronizedList(new ArrayList<>());
@@ -73,6 +74,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         pickDisplayMode();
 
+        sound = new SoundOut(this);
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         WebSettings s = web.getSettings();
@@ -163,6 +165,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         web.destroy();
+        sound.close();
         super.onDestroy();
     }
 
@@ -507,6 +510,15 @@ public class MainActivity extends Activity {
         public void pickFolder() {
             runOnUiThread(MainActivity.this::pickFolder);
         }
+
+        @JavascriptInterface
+        public boolean soundOpen(int rate) { return sound.open(rate); }
+
+        @JavascriptInterface
+        public int sound(String pcm) { return sound.write(android.util.Base64.decode(pcm, android.util.Base64.DEFAULT)); }
+
+        @JavascriptInterface
+        public String soundInfo() { return sound.info(); }
 
         @JavascriptInterface
         public void exit() {

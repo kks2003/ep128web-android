@@ -89,7 +89,7 @@ sleep 4
 pad BUTTON_X
 log 8-test 'button test: .*BUTTON_X'
 log 8-speed 'button test: .* fps'
-log 8-sound 'hang: puffer .*cél [1-9]'
+log 8-sound 'hang: közvetlen.*késés [0-9]'
 shot 8-test
 # the refresh rate's menu item: fourth from the end
 pad BACK

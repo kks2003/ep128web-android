@@ -18,6 +18,8 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await page.addInitScript(() => {
     window.calls = [];
     window.Android = { info: () => '{"Android":"teszt"}', menu: () => calls.push('menu'), exit: () => calls.push('exit'),
+      soundOpen: (r) => { window.snd = { rate: r, n: 0, bytes: 0, peak: 0 }; return true; }, soundInfo: () => 'közvetlen',
+      sound: (t) => { const b = atob(t); snd.n++; snd.bytes += b.length; for (let i = 0; i < b.length; i += 2) snd.peak = Math.max(snd.peak, Math.abs((b.charCodeAt(i) | b.charCodeAt(i + 1) << 8) << 16 >> 16)); return snd.answer || 0; },
       scan: () => setTimeout(() => window.epApp.library(window.LIB || {}), 50), pickFolder: () => calls.push('folder'),
       save: (n, d) => { calls.push('save ' + n + ' ' + d.length); return true; } };
   });
@@ -148,7 +150,21 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await key('BUTTON_X', true); await page.waitForTimeout(1200); await shot('4-test');
   ok(await page.evaluate(() => document.getElementById('app-test').textContent.includes('BUTTON_X')), 'button test');
   const sound = await page.evaluate(() => epApp.audioInfo());
-  ok(/cél [1-9]/.test(sound), 'the app\'s own sound output: ' + sound);
+  ok(sound === 'közvetlen', 'direct sound output');
+  await page.evaluate(() => epApp.back());
+  await page.evaluate(() => { snd.bytes = 0; snd.t = performance.now(); });
+  await page.waitForTimeout(2000);
+  const perSec = await page.evaluate(() => snd.bytes / 4 / ((performance.now() - snd.t) / 1000) / snd.rate);
+  ok(perSec > 0.9 && perSec < 1.1, 'the sound goes to Android at the right rate: ' + perSec.toFixed(3));
+  // a beep must be in the samples
+  await page.evaluate(() => { snd.peak = 0; return ep.type('SOUND PITCH 3000;VOLUME 15;DURATION 50\n'); });
+  await page.waitForTimeout(1500);
+  ok(await page.evaluate(() => snd.peak) > 1000, 'a beep is in it: ' + await page.evaluate(() => snd.peak));
+  // the output is lost for good: the page's own sound output again
+  await page.evaluate(() => { snd.answer = -0x80000000; Android.soundOpen = () => false; });
+  await page.waitForTimeout(500);
+  ok(/^böngészőé/.test(await page.evaluate(() => epApp.audioInfo())), 'output lost: ' + await page.evaluate(() => epApp.audioInfo()));
+  await page.evaluate(() => epApp.action('test'));
   ok(await page.evaluate(() => epApp.back()) && !(await page.$('#app-test')), 'Back closes the test');
   ok(!(await page.evaluate(() => epApp.back())), 'Back in the game view: menu');
 
