@@ -99,6 +99,15 @@ for r in 'gyors' 'a konzol'; do
   expect "9-refresh-$(echo $r | cut -c1)" "Képfrissítés: $r"
   pad BUTTON_B; sleep 1
 done
+# B in the list before a game was started: out to the launcher
+adb shell am force-stop $PKG
+for b in BUTTON_B BACK; do
+  adb shell am start -W -n $PKG/.MainActivity
+  expect "10-list-$b" 'NONOGRAM2026'
+  pad $b; sleep 2
+  F=$(adb shell dumpsys window | grep mCurrentFocus | tail -1)
+  case "$F" in *$PKG*|'') bad "10-exit-$b: $F";; *) echo "ok   10-exit-$b: $F";; esac
+done
 adb logcat -d > test-out/logcat.txt
 grep -E 'chromium.*CONSOLE|E AndroidRuntime' test-out/logcat.txt | grep -v 'button test' | cut -c1-200 | head -30
 grep -q "FATAL EXCEPTION" test-out/logcat.txt && bad crash

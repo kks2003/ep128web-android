@@ -17,7 +17,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.addInitScript(() => {
     window.calls = [];
-    window.Android = { info: () => '{"Android":"teszt"}', menu: () => calls.push('menu'),
+    window.Android = { info: () => '{"Android":"teszt"}', menu: () => calls.push('menu'), exit: () => calls.push('exit'),
       scan: () => setTimeout(() => window.epApp.library(window.LIB || {}), 50), pickFolder: () => calls.push('folder'),
       save: (n, d) => { calls.push('save ' + n + ' ' + d.length); return true; } };
   });
@@ -76,8 +76,18 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await key('DPAD_DOWN', true); await page.waitForTimeout(1500); await key('DPAD_DOWN', false);
   const r1 = await row(); await page.waitForTimeout(300);
   ok(Number(r1.split(' ')[1]) > 8 && await row() === r1, 'held down button runs, then stops: ' + r1);
-  await tap('BUTTON_B');
-  ok(!(await page.$('#app-picker')) && !(await page.evaluate(() => ep.state().paused)), 'B closes the list, the machine runs');
+  const exits = () => page.evaluate(() => calls.filter((c) => c === 'exit').length);
+  await tap('BUTTON_B'); await page.evaluate(() => epApp.back());
+  ok(await exits() === 2 && await page.$('#app-picker'), 'B and Back in the list before the first game: out of the app');
+  await page.evaluate(() => epApp.action('test')); await page.evaluate(() => epApp.back());
+  ok(await page.$('#app-picker'), 'closing the test before the first game: the list again');
+  await page.evaluate(() => epApp.action('map')); await tap('BUTTON_B');
+  ok(await page.$('#app-picker') && !(await page.$('#app-map')), 'closing the button map: the list again');
+  await page.evaluate(() => epApp.action('ui')); await page.evaluate(() => epApp.back());
+  ok(await page.$('#app-picker'), 'closing the settings: the list again');
+  await page.evaluate(() => epApp.action('basic'));
+  await page.evaluate(() => epApp.action('picker')); await tap('BUTTON_B');
+  ok(await exits() === 2 && !(await page.$('#app-picker')) && !(await page.evaluate(() => ep.state().paused)), 'B closes the list, the machine runs');
   await page.evaluate(() => ep.ready());
   ok(/BASIC/i.test(await page.evaluate(() => ep.screenText())), 'ROM package loaded, BASIC starts');
   await shot('2-basic');

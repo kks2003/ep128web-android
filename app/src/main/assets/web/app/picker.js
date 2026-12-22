@@ -1,7 +1,7 @@
 // The game list: the files of the folder chosen in Android's folder dialog,
 // used with the console's buttons (or by touch).
 'use strict';
-window.createPicker = ({ toast, waitState, pageState, open }) => {
+window.createPicker = ({ toast, waitState, pageState, open, inUse }) => {
   const { store, repeater, pauser } = window.appPad;
   const GAME = /\.(cas|com|bas|prg|tap|tzx|cdt|wav|dsk|img|zip|ep128s|ep128d)$/i;
   const ROMS = /rom.*\.bin$/i;
@@ -43,6 +43,13 @@ window.createPicker = ({ toast, waitState, pageState, open }) => {
     setPause(false);
   }
 
+  // B and Back: to the running machine; before the first game there is nothing
+  // behind the list, so out of the app, to the console's own screen
+  function back() {
+    if (inUse() || !window.Android) close();
+    else Android.exit();
+  }
+
   function filter() {
     const games = lib.files.filter((f) => GAME.test(f[0]));
     if (tab === 'fav') items = games.filter((f) => fav.has(f[2]));
@@ -82,7 +89,7 @@ window.createPicker = ({ toast, waitState, pageState, open }) => {
       hint('Y Mappával együtt', () => run(true));
     }
     hint('Select Menü', () => window.Android && Android.menu());
-    hint('B Vissza', close);
+    hint(inUse() ? 'B Vissza a játékhoz' : 'B Kilépés', back);
     if (items.length) foot.append(el('span', '', '◀ ▶ lapozás · L2 R2 betű · L1 R1 fül'));
     box.append(foot);
     select(sel);
@@ -180,7 +187,7 @@ window.createPicker = ({ toast, waitState, pageState, open }) => {
         break;
       case 'BUTTON_X': star(); break;
       case 'BUTTON_Y': run(true); break;
-      case 'BUTTON_B': close(); break;
+      case 'BUTTON_B': back(); break;
       case 'BUTTON_SELECT': case 'BUTTON_MODE': if (window.Android) Android.menu(); break;
     }
   }
@@ -215,5 +222,5 @@ window.createPicker = ({ toast, waitState, pageState, open }) => {
     waitState('ready', 20000).then((s) => { if (box && s === 'ready') setPause(true); });
   }
 
-  return { isOpen, open: show, close, buttons, stopRepeat, library, start };
+  return { isOpen, open: show, close, back, buttons, stopRepeat, library, start };
 };

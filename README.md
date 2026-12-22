@@ -36,7 +36,7 @@ benyomása (L3 / R3) hozza elő, addig a játék áll.
 | Y | indítás a mappa összes fájljával (több részes, utántöltős játékhoz; ezek legyenek külön almappában vagy egy zipben) |
 | L1 / R1 | fülek: Mind, Kedvencek, Legutóbbiak |
 | L2 / R2 | előző / következő kezdőbetű |
-| B, Vissza | vissza a géphez |
+| B, Vissza | vissza a játékhoz; ha még nem indult semmi, kilépés a konzol felületére |
 
 Ismert fájlok: `.cas .com .bas .prg .tap .tzx .cdt .wav .dsk .img .zip .ep128s
 .ep128d`. A mappát az app minden induláskor újra beolvassa.

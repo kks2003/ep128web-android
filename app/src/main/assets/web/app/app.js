@@ -117,7 +117,17 @@
     document.body.dispatchEvent(new KeyboardEvent('keyup', o));
   }
 
+  // whether a game or BASIC has been started: before that there is only the
+  // game list, and whatever closes goes back to it, not to an empty screen
+  let used = false;
+  function home() { if (!used) picker.open(); }
+  function use() { used = true; picker.close(); }
+
   function action(name) {
+    if (/^(load|kbd|turbo|rewind|reset|cold|basic)$/.test(name)) {
+      if (pageState() !== 'ready') { toast('Először a ROM-csomag kell: tedd a játékok mappájába.'); return; }
+      use();
+    }
     switch (name) {
       case 'menu': window.Android && Android.menu(); break;
       case 'save': shortcut('Digit1'); store('savedgame', mapper.game()); toast('Gyorsmentés: 1. hely'); break;
@@ -138,11 +148,12 @@
         else shortcut('KeyB');
         break;
       case 'reset': $('btn-reset').click(); break;
-      case 'cold': $('btn-cold').click(); break;
+      case 'cold': case 'basic': mapper.close(); $('btn-cold').click(); break;
       case 'picker': mapper.close(); picker.open(); break;
       case 'ui': picker.close(); mapper.close(); {
         const game = document.body.classList.toggle('app-game');
-        if (!game) toast('Teljes képernyő: Vissza gomb, ⛶ vagy a menü');
+        if (game) home();
+        else toast('Teljes képernyő: Vissza gomb, ⛶ vagy a menü');
         break;
       }
       case 'test': picker.close(); mapper.close(); showTest(); break;
@@ -192,7 +203,7 @@
     };
     tick();
   }
-  function closeTest() { if (testBox) testBox.remove(); testBox = null; releaseAll(); }
+  function closeTest() { if (testBox) testBox.remove(); testBox = null; releaseAll(); home(); }
   function logTest(s) { if (testBox) { console.log('button test: ' + s); testLog.unshift(s); testLog.length = Math.min(testLog.length, 24); } }
 
   function releaseAll() {
@@ -221,8 +232,8 @@
   }
 
   const { store } = window.appPad;
-  const mapper = window.createMapper({ toast });
-  const picker = window.createPicker({ toast, waitState, pageState, open: (l) => window.epApp.open(l) });
+  const mapper = window.createMapper({ toast, closed: () => home() });
+  const picker = window.createPicker({ inUse: () => used, toast, waitState, pageState, open: (l) => window.epApp.open(l) });
 
   window.epApp = {
     audioInfo,
@@ -257,10 +268,10 @@
       if (testBox) { closeTest(); return true; }
       const chooser = $('chooser');
       if (chooser && !chooser.hidden) { $('chooser-cancel').click(); return true; }
-      if (picker.isOpen()) { picker.close(); return true; }
+      if (picker.isOpen()) { picker.back(); return true; }
       if (mapper.isOpen()) { mapper.back(); return true; }
       if (kbdOpen()) { action('kbd'); return true; }
-      if (!document.body.classList.contains('app-game')) { document.body.classList.add('app-game'); return true; }
+      if (!document.body.classList.contains('app-game')) { document.body.classList.add('app-game'); home(); return true; }
       return false;
     },
     // files picked in the system dialog: given to the page as if chosen there
@@ -275,6 +286,7 @@
         const input = $('file-any');
         input.files = dt.files;
         input.dispatchEvent(new Event('change', { bubbles: true }));
+        if (!list.every((f) => /rom.*\.bin$/i.test(f.name))) use();
         console.log('app: opened ' + list.map((f) => f.name).join(', '));
         return true;
       } catch (e) { toast('Betöltési hiba: ' + (e.message || e)); return false; }
@@ -337,7 +349,7 @@
   }
 
   // the page's full screen button (also F10): the app's own full-screen view
-  Element.prototype.requestFullscreen = async () => { document.body.classList.add('app-game'); };
+  Element.prototype.requestFullscreen = async () => { document.body.classList.add('app-game'); home(); };
 
   // the buttons come from Android; the page must not read the pad as well.
   // No service worker: the files are in the APK.

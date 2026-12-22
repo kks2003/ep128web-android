@@ -3,7 +3,7 @@
 // Joy2Acc (the second fire button of the TVC's joysticks, ACC), '!' +
 // an action of app.js, or '' (nothing).
 'use strict';
-window.createMapper = ({ toast }) => {
+window.createMapper = ({ toast, closed }) => {
   const { store, repeater, grid, pauser } = window.appPad;
   const DEFAULT = {
     DPAD_UP: 'Joy1Up', DPAD_DOWN: 'Joy1Down', DPAD_LEFT: 'Joy1Left', DPAD_RIGHT: 'Joy1Right',
@@ -110,7 +110,8 @@ window.createMapper = ({ toast }) => {
     box = list = chooser = keys = null;
     pause(false);
   }
-  function back() { if (chooser) { chooser = keys = null; draw(); } else close(); }
+  function back() { if (chooser) { chooser = keys = null; draw(); } else leave(); }
+  function leave() { close(); closed(); }
 
   function draw() {
     box.textContent = '';
@@ -217,7 +218,7 @@ window.createMapper = ({ toast }) => {
       case 'BUTTON_L1': case 'BUTTON_R1':
         if (game) { scope = scope === 'game' ? 'base' : 'game'; draw(); }
         break;
-      case 'BUTTON_B': close(); break;
+      case 'BUTTON_B': leave(); break;
     }
   });
 
