@@ -244,9 +244,10 @@ public class MainActivity extends Activity {
         String[] items = {
                 "Játékválasztó", "Játékmappa kiválasztása…", "Egy fájl betöltése…", "Gyorsmentés", "Gyorsmentés betöltése",
                 "Gombkiosztás…", "Képernyő-billentyűzet be / ki", "Turbó be / ki", "Reset", "Hideg reset", "BASIC (játék nélkül)",
+                "Kép: arányos / kitöltés",
                 "Képfrissítés: " + (fastDisplay() ? "gyors (" + Math.round(bestMode().getRefreshRate()) + " Hz)" : "a konzolé"),
                 "Teljes képernyő / beállítások nézet", "Gombteszt és gépadatok", "Kilépés"};
-        String[] acts = {"picker", null, null, "save", "load", "map", "kbd", "turbo", "reset", "cold", "basic", null, "ui", "test", null};
+        String[] acts = {"picker", null, null, "save", "load", "map", "kbd", "turbo", "reset", "cold", "basic", "fit", null, "ui", "test", null};
         menu = new AlertDialog.Builder(this)
                 .setTitle("Ep128web")
                 .setItems(items, (d, i) -> {

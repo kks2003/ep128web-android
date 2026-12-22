@@ -161,8 +161,22 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   const b2 = await page.locator('#screen').boundingBox();
   ok(await full() && b2.height >= 479, 'the full screen button: the picture fills the screen again');
 
+  const size = async () => { await page.waitForTimeout(200); return page.evaluate(() => ['screen-wrap', 'screen'].map((i) => { const b = document.getElementById(i).getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join(); }).join(' ')); };
+  const keep = await size();
+  await page.evaluate(() => epApp.action('fit'));
+  ok(await size() === '0,0,640,480 0,0,640,480', 'fill: the picture on the whole screen: ' + await size());
+  await shot('8-fill');
+  await page.evaluate(() => epApp.action('kbd'));
+  await page.waitForTimeout(200);
+  ok(await page.evaluate(() => { const a = document.getElementById('screen').getBoundingClientRect(), k = document.getElementById('vkbd').getBoundingClientRect(); return a.width === 640 && a.bottom <= k.top + 1 && k.bottom <= 481; }), 'fill with the keyboard');
+  await page.evaluate(() => epApp.action('kbd'));
+  await page.evaluate(() => epApp.action('fit'));
+  ok(await size() === keep, 'the right proportions again: ' + keep);
+  await page.evaluate(() => epApp.action('fit'));
+
   await page.reload();
   await page.waitForFunction(() => window.ep && ep.state().ready && ep.state().paused && document.querySelector('#app-picker .row'));
+  ok(await size() === '0,0,640,480 0,0,640,480', 'fill is kept after a restart');
   ok(true, 'ROMs kept after a restart, the list is shown');
   if (game) {
     ok(await row() === 'Alma', 'game selected');

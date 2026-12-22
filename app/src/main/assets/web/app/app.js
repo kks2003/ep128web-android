@@ -156,6 +156,12 @@
         else toast('Teljes képernyő: Vissza gomb, ⛶ vagy a menü');
         break;
       }
+      case 'fit': {
+        const fill = !document.body.classList.contains('fs-fill');
+        document.querySelector('[data-fsfit="' + (fill ? 'fill' : 'keep') + '"]').click();
+        toast(fill ? 'Kép: kitöltés (torzítva)' : 'Kép: arányos');
+        break;
+      }
       case 'test': picker.close(); mapper.close(); showTest(); break;
     }
   }

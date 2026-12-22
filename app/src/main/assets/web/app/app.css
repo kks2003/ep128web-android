@@ -12,6 +12,11 @@ body.app-game #screen-wrap {
   flex: 0 0 auto; margin: 0; border-radius: 0; max-width: none; max-height: none; height: auto;
   width: min(100vw, calc((100vh - var(--app-kbd, 0px)) * var(--screen-ar, 1.3333)));
 }
+/* the page's View menu, picture in full screen: fill (its own rule needs the
+   browser's full screen) */
+body.app-game.fs-fill #screen-wrap {
+  aspect-ratio: auto; width: 100vw; height: calc(100vh - var(--app-kbd, 0px));
+}
 body.app-game #vkbd { flex: 0 0 auto; width: 100%; box-sizing: border-box; margin: 0; }
 
 #app-toast {
