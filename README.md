@@ -5,18 +5,40 @@ Videoton TVC) Android-appként, kézikonzolra: Anbernic RG476H (Android 13).
 Teljesen net nélkül működik: minden az APK-ban van, az app internet-engedélyt
 sem kér.
 
-**Állapot: próbaváltozat (0.1).**
+**Állapot: próbaváltozat (0.2).**
 
 ## Telepítés
 
 1. Töltsd le az APK-t (bejelentkezés nem kell):
-   **[ep128web-android-0.1.apk](https://github.com/kks2003/ep128web-android/raw/main/apk/ep128web-android-0.1.apk)**
-2. Másold microSD-re, és a konzol fájlkezelőjéből telepítsd (engedélyezni kell
-   az ismeretlen forrásból való telepítést).
-3. Másold a kártyára az `ep128emu_roms-2.0.11.bin` ROM-csomagot is
-   ([ep128.hu](http://ep128.hu/Emu/ep128emu_roms-2.0.11.bin)). Az appban
-   Select → *Játék vagy ROM betöltése…*. Csak egyszer kell, az app megjegyzi.
-   A ROM-ok szerzői jogi okból nincsenek a csomagban.
+   **[ep128web-android-0.2.apk](apk/ep128web-android-0.2.apk)** (a megnyíló
+   oldalon a letöltés gomb).
+2. A microSD-n csinálj egy mappát, például `TVC`, és tedd bele a játékokat
+   (almappák is lehetnek) és az `ep128emu_roms-2.0.11.bin` ROM-csomagot
+   ([ep128.hu](http://ep128.hu/Emu/ep128emu_roms-2.0.11.bin)). A ROM-ok szerzői
+   jogi okból nincsenek az appban.
+3. Telepítsd az APK-t a konzol fájlkezelőjéből (engedélyezni kell az ismeretlen
+   forrásból való telepítést).
+4. Indítsd el, nyomj **A**-t, válaszd ki a mappát, és engedélyezd a hozzáférést.
+   A ROM-csomagot az app magától betölti. Mindezt csak egyszer kell.
+
+## Játékválasztó
+
+Indításkor ez jelenik meg; játék közben a Select → *Játékválasztó* vagy a kar
+benyomása (L3 / R3) hozza elő, addig a játék áll.
+
+| Gomb | Mit csinál |
+| --- | --- |
+| D-pad fel / le | léptetés (nyomva tartva fut) |
+| D-pad balra / jobbra | lapozás |
+| A, Start | indítás |
+| X | kedvenc be / ki |
+| Y | indítás a mappa összes fájljával (több részes, utántöltős játékhoz; ezek legyenek külön almappában vagy egy zipben) |
+| L1 / R1 | fülek: Mind, Kedvencek, Legutóbbiak |
+| L2 / R2 | előző / következő kezdőbetű |
+| B, Vissza | vissza a géphez |
+
+Ismert fájlok: `.cas .com .bas .prg .tap .tzx .cdt .wav .dsk .img .zip .ep128s
+.ep128d`. A mappát az app minden induláskor újra beolvassa.
 
 ## Tesztelőknek
 
@@ -25,14 +47,14 @@ Ezeket jó lenne tudni (igazi RG476H-n az app még nem volt kipróbálva):
 1. Select → *Gombteszt és gépadatok*: nyomd végig az összes gombot, mozgasd a
    karokat, és készíts róla fotót. Ha a Select nem nyitja meg a menüt, próbáld
    a Vissza gombot.
-2. Betölthető-e a ROM-csomag és egy játék (`.cas`, `.zip`, `.dsk`)?
+2. Sikerült-e kiválasztani a mappát, és jól kezelhető-e a játékválasztó?
 3. Jó-e a hang, a sebesség és a görgetés?
 4. Kilépés és újraindítás után megmaradt-e a ROM és a gyorsmentés?
 
 A visszajelzést az [Issues](https://github.com/kks2003/ep128web-android/issues)
 oldalra várjuk.
 
-## Gombok
+## Gombok játék közben
 
 | Gomb | Mit csinál |
 | --- | --- |
@@ -44,7 +66,8 @@ oldalra várjuk.
 | L1 | képernyő-billentyűzet be / ki |
 | R1 | turbó be / ki |
 | L2 | vissza 5 másodpercet (az első megnyomás bekapcsolja) |
-| Select, Vissza | menü (betöltés, gyorsmentés, reset, teljes felület, gombteszt, kilépés) |
+| L3, R3 | játékválasztó |
+| Select, Vissza | menü (játékválasztó, mappa, betöltés, gyorsmentés, reset, teljes felület, gombteszt, kilépés) |
 
 A *Teljes Ep128web-felület* a weboldal összes beállítását mutatja (gépválasztás,
 lemezek, kártyák, képernyő-effektek); a Vissza gomb visszavisz a játékhoz. A
@@ -62,7 +85,8 @@ scripts/fetch-web.sh        # az Ep128web kész oldala (scripts/ep128web.version
 - Az emulátor frissítése: az Ep128web `gh-pages` ágának új commitját kell a
   `scripts/ep128web.version` fájlba írni.
 - Tesztek: `node test/web_test.js <ROM-csomag> [játék.cas]` (az oldal része,
-  Playwright) és `test/android_smoke.sh` (Android 13 emulátoron, a CI futtatja).
+  Playwright) és `test/android_smoke.sh` (Android 13 emulátoron, a CI futtatja a
+  `test-files/` mappába letöltött ROM-csomaggal és egy játékkal).
 - Az `app/sideload.keystore` szándékosan nyilvános próbakulcs, hogy az új
   változat a régire telepíthető legyen. Áruházi kiadáshoz saját kulcs kell.
 

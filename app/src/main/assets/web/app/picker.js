@@ -124,10 +124,10 @@ window.createPicker = ({ toast, waitState, pageState, open }) => {
   function select(i) {
     if (!items.length) return;
     const rows = listBox.children;
-    if (rows[sel]) rows[sel].classList.remove('sel');
+    if (rows[sel]) rows[sel].classList.remove('cur');
     sel = Math.max(0, Math.min(i, items.length - 1));
     last = items[sel][2];
-    rows[sel].classList.add('sel');
+    rows[sel].classList.add('cur');
     rows[sel].scrollIntoView({ block: 'nearest' });
   }
 

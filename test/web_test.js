@@ -38,7 +38,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await page.waitForTimeout(300);
   await shot('1-first-start');
   const tap = async (n) => { await key(n, true); await key(n, false); };
-  const row = () => page.evaluate(() => (document.querySelector('#app-picker .sel .name') || {}).textContent);
+  const row = () => page.evaluate(() => (document.querySelector('#app-picker .cur .name') || {}).textContent);
   await tap('BUTTON_A');
   ok(await page.evaluate(() => calls.includes('folder')), 'first start: A asks for the folder');
   // the folder is chosen: a ROM package (loaded by itself) and games

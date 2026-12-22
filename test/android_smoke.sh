@@ -71,7 +71,7 @@ log 6-game 'app: opened NONOGRAM2026'
 sleep 5
 
 pad BUTTON_SELECT
-expect 7-menu 'Teljes Ep128web'
+expect 7-menu 'Játékmappa'
 # to the end of the list with the D-pad, one up, A
 pad DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_UP BUTTON_A
 sleep 4

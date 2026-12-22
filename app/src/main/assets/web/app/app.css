@@ -44,7 +44,7 @@ body.app-game #vkbd { flex: 0 0 auto; width: 100%; box-sizing: border-box; margi
 #app-picker .foot span { opacity: .75; }
 #app-picker .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 #app-picker .row { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; }
-#app-picker .row.sel { background: #3a52c4; }
+#app-picker .row.cur { background: #3a52c4; }
 #app-picker .star { flex: 0 0 18px; color: #ffd24a; }
 #app-picker .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #app-picker .dir { flex: 0 1 auto; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; opacity: .7; }
