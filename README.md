@@ -5,13 +5,13 @@ Videoton TVC) Android-appként, kézikonzolra: Anbernic RG476H (Android 13).
 Teljesen net nélkül működik: minden az APK-ban van, az app internet-engedélyt
 sem kér.
 
-**Állapot: próbaváltozat (0.4).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
+**Állapot: próbaváltozat (0.5).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
 jól működnek, a sebesség 100%.
 
 ## Telepítés
 
 1. Töltsd le az APK-t (bejelentkezés nem kell):
-   **[ep128web-android-0.4.apk](apk/ep128web-android-0.4.apk)** (a megnyíló
+   **[ep128web-android-0.5.apk](apk/ep128web-android-0.5.apk)** (a megnyíló
    oldalon a letöltés gomb).
 2. A microSD-n csinálj egy mappát, például `TVC`, és tedd bele a játékokat
    (almappák is lehetnek) és az `ep128emu_roms-2.0.11.bin` ROM-csomagot
@@ -45,12 +45,12 @@ Ismert fájlok: `.cas .com .bas .prg .tap .tzx .cdt .wav .dsk .img .zip .ep128s
 
 Ezeket jó lenne tudni:
 
-1. Select → *Gombteszt és gépadatok*: mozgasd a két kart, nyomd be őket (L3, R3), és nyomd meg a bal alsó két
-   gombot is; készíts róluk fotót.
+1. Select → *Gombteszt és gépadatok*: a „Hang” sorról készíts fotót játék
+   közbeni megnyitás után, és nyomd meg a bal alsó két gombot is.
 2. Sikerült-e kiválasztani a mappát, és jól kezelhető-e a játékválasztó?
 3. Játszható-e a gombokkal egy olyan játék, ami billentyűket kér (Gombkiosztás,
    képernyő-billentyűzet)?
-4. Jó-e a hang, a sebesség és a görgetés?
+4. Késik-e még a hang (hangszórón vagy fülhallgatón), recseg-e? Jó-e a görgetés?
 5. Kilépés és újraindítás után megmaradt-e a ROM és a gyorsmentés?
 
 A visszajelzést az [Issues](https://github.com/kks2003/ep128web-android/issues)

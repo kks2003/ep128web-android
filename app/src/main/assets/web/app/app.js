@@ -173,17 +173,17 @@
     const [infoBox, logBox] = testBox.querySelectorAll('pre');
     let info = {};
     try { info = JSON.parse(Android.info()); } catch (e) { }
-    let frames = 0, t0 = performance.now(), fps = '…';
+    let frames = 0, t0 = performance.now(), fps = '…', info2 = audioInfo();
     const box = testBox;
     const put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
     const tick = () => {
       if (testBox !== box) return;
       frames++;
       const t = performance.now();
-      if (t - t0 > 1000) { fps = (frames * 1000 / (t - t0)).toFixed(1); frames = 0; t0 = t;
-        console.log('button test: ' + fps + ' fps, ' + ($('st-speed') || {}).textContent); }
+      if (t - t0 > 1000) { fps = (frames * 1000 / (t - t0)).toFixed(1); frames = 0; t0 = t; info2 = audioInfo();
+        console.log('button test: ' + fps + ' fps, ' + ($('st-speed') || {}).textContent + ', hang: ' + info2); }
       put(infoBox, Object.entries({ ...info, 'Kép (WebView)': innerWidth + '×' + innerHeight + ' ×' +
-        devicePixelRatio + ', ' + fps + ' fps', 'Emulátor': ($('st-speed') || {}).textContent })
+        devicePixelRatio + ', ' + fps + ' fps', 'Emulátor': ($('st-speed') || {}).textContent, 'Hang': info2 })
         .map(([k, v]) => k + ': ' + v).join('\n'));
       put(logBox, 'Lenyomva: ' + ([...activeButtons].join(' ') || '–') + '\nKarok: ' +
         (lastAxes ? 'bal ' + lastAxes.slice(0, 2) + ' | jobb ' + lastAxes.slice(2, 4) + ' | hat ' +
@@ -225,6 +225,7 @@
   const picker = window.createPicker({ toast, waitState, pageState, open: (l) => window.epApp.open(l) });
 
   window.epApp = {
+    audioInfo,
     library: (o) => picker.library(o),
     key(name, down, code, scan, device) {
       logTest((down ? '▼ ' : '▲ ') + name + '  kód ' + code + ', scan ' + scan + '  [' + device + ']');
@@ -292,6 +293,48 @@
       rd.readAsDataURL(b);
     }).catch((e) => toast('Nem sikerült menteni: ' + e.message));
   };
+
+  // --- sound: the app's own buffer, with less delay (audio-worklet.js) ---
+  const audio = { ctx: null, avg: 0, target: 0, empty: 0, drops: 0 };
+  if (window.AudioWorklet && window.AudioWorkletNode) {
+    const add = AudioWorklet.prototype.addModule;
+    AudioWorklet.prototype.addModule = function (url, ...a) {
+      // as a blob: a worklet's own request may not reach the app's asset server
+      return fetch('app/audio-worklet.js').then((r) => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      }).then((t) => {
+        const own = URL.createObjectURL(new Blob([t], { type: 'application/javascript' }));
+        return add.call(this, own).finally(() => URL.revokeObjectURL(own));
+      }).catch((e) => {
+        console.warn('app: own sound output failed: ' + e.message);
+        return add.call(this, url, ...a);
+      });
+    };
+    const Node = window.AudioWorkletNode;
+    window.AudioWorkletNode = class extends Node {
+      constructor(ctx, name, o) {
+        super(ctx, name, o);
+        if (name !== 'ep-output') return;
+        const ch = new MessageChannel();
+        this.port.postMessage({ stats: ch.port2 }, [ch.port2]);
+        audio.ctx = ctx;
+        ch.port1.onmessage = (e) => {
+          const { ms, ...rest } = e.data;
+          Object.assign(audio, rest);
+          audio.avg = audio.avg ? audio.avg * 0.9 + ms * 0.1 : ms;
+        };
+      }
+    };
+  }
+  function audioInfo() {
+    const c = audio.ctx;
+    if (!c) return 'nincs';
+    const ms = (s) => (s === undefined ? '?' : Math.round(s * 1000));
+    return 'puffer ' + Math.round(audio.avg) + ' ms (cél ' + Math.round(audio.target) + '), Android ' + ms(c.baseLatency) +
+      ' + ' + ms(c.outputLatency) + ' ms, ' + c.sampleRate + ' Hz, kifogyott ' + audio.empty + '×, eldobott ' + audio.drops +
+      '×' + (c.state === 'running' ? '' : ', ' + c.state);
+  }
 
   // the page's full screen button (also F10): the app's own full-screen view
   Element.prototype.requestFullscreen = async () => { document.body.classList.add('app-game'); };

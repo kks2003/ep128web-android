@@ -137,6 +137,8 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await page.evaluate(() => epApp.action('test'));
   await key('BUTTON_X', true); await page.waitForTimeout(1200); await shot('4-test');
   ok(await page.evaluate(() => document.getElementById('app-test').textContent.includes('BUTTON_X')), 'button test');
+  const sound = await page.evaluate(() => epApp.audioInfo());
+  ok(/cél [1-9]/.test(sound), 'the app\'s own sound output: ' + sound);
   ok(await page.evaluate(() => epApp.back()) && !(await page.$('#app-test')), 'Back closes the test');
   ok(!(await page.evaluate(() => epApp.back())), 'Back in the game view: menu');
 

@@ -202,6 +202,11 @@ public class MainActivity extends Activity {
     }
 
     private static String name(int code) {
+        // the RG476H sends the two stick buttons the wrong way round
+        if (android.os.Build.MODEL.contains("476H")) {
+            if (code == KeyEvent.KEYCODE_BUTTON_THUMBL) code = KeyEvent.KEYCODE_BUTTON_THUMBR;
+            else if (code == KeyEvent.KEYCODE_BUTTON_THUMBR) code = KeyEvent.KEYCODE_BUTTON_THUMBL;
+        }
         return KeyEvent.keyCodeToString(code).replace("KEYCODE_", "");
     }
 
