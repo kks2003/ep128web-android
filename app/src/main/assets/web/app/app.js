@@ -131,7 +131,7 @@
     tick();
   }
   function closeTest() { if (testBox) testBox.remove(); testBox = null; releaseAll(); }
-  function logTest(s) { if (testBox) { testLog.unshift(s); testLog.length = Math.min(testLog.length, 24); } }
+  function logTest(s) { if (testBox) { console.log('button test: ' + s); testLog.unshift(s); testLog.length = Math.min(testLog.length, 24); } }
 
   function releaseAll() {
     keysDown.clear();

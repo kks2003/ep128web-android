@@ -39,8 +39,11 @@ adb exec-out screencap -p > test-out/2-menu-selected.png
 adb shell input gamepad keyevent KEYCODE_BUTTON_A
 expect 3-test 'WebView'
 adb shell input gamepad keyevent KEYCODE_BUTTON_X
-expect 4-button 'BUTTON_X'
-tr '>' '\n' < test-out/4-button.xml | grep -o 'text="[^"]*"' | grep -v '""'
+sleep 2
+adb exec-out screencap -p > test-out/4-button.png
+# from the log: uiautomator cannot read a text that keeps changing
+if adb logcat -d | grep -q 'button test: .*BUTTON_X'; then echo "ok   4-button: BUTTON_X"
+else echo "FAIL 4-button: no BUTTON_X in the log"; FAIL=1; fi
 adb shell input keyevent KEYCODE_BACK
 expect 5-back 'ep128emu_roms'
 adb logcat -d > test-out/logcat.txt
