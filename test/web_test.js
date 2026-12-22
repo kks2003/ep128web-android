@@ -182,7 +182,27 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   const b2 = await page.locator('#screen').boundingBox();
   ok(await full() && b2.height >= 479, 'the full screen button: the picture fills the screen again');
 
+  // a blue border: not seen, then seen
+  await page.evaluate(() => ep.type('SET BORDER 1\n'));
+  await page.waitForTimeout(1500);
+  const edge = await page.evaluate(() => [[2, 2], [40, 150], [79, 150], [592, 150], [669, 285], [300, 23], [300, 264], [300, 262], [591, 150]].map(([x, y]) => ep.pixel(x, y).hex).join(' '));
+  // how much of the shown picture's edge is blue
+  const blue = async () => {
+    await page.waitForTimeout(900);
+    const png = (await page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 480 } })).toString('base64');
+    return page.evaluate(async (t) => {
+      const i = new Image(); i.src = 'data:image/png;base64,' + t; await i.decode();
+      const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0);
+      const d = g.getImageData(0, 0, i.width, i.height).data; let n = 0;
+      for (let k = 0; k < d.length; k += 4) if (d[k + 2] > 90 && d[k] < 60 && d[k + 1] < 60) n++;
+      return Math.round(n / (d.length / 4) * 1000) / 10;
+    }, png);
+  };
+  const b1 = await blue(); await shot('9-blue-hidden');
+  ok(b1 === 0 && await canvasBox() === CROPPED, 'SET BORDER 1, border hidden: blue ' + b1 + '% ' + edge);
   await page.evaluate(() => epApp.action('border'));
+  const b3 = await blue(); await shot('9-blue-shown');
+  ok(b3 > 20, 'SET BORDER 1, border shown: blue ' + b3 + '%');
   ok(await wrapBox() === '0,0,640,480' && await canvasBox() === '0,0,640,480', 'with the border, filled: ' + await canvasBox());
   await page.evaluate(() => epApp.action('fit'));
   ok(await wrapBox() === '40,0,560,480', 'with the border, right proportions: ' + await wrapBox());
