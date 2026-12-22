@@ -1,0 +1,217 @@
+// The Android app's side of the page: the console's buttons, the game view,
+// loading and saving files. MainActivity.java calls window.epApp.
+'use strict';
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  // What each button does: a key name of ep.keyDown (KeyboardEvent.code or
+  // Joy1…), or '!' + an action below.
+  const MAP = {
+    DPAD_UP: 'Joy1Up', DPAD_DOWN: 'Joy1Down', DPAD_LEFT: 'Joy1Left', DPAD_RIGHT: 'Joy1Right',
+    BUTTON_A: 'Joy1Fire', BUTTON_B: 'Joy1Fire', BUTTON_X: 'Space', BUTTON_Y: 'Enter',
+    BUTTON_START: 'Enter', BUTTON_SELECT: '!menu', BUTTON_MODE: '!menu',
+    BUTTON_L1: '!kbd', BUTTON_R1: '!turbo', BUTTON_L2: '!rewind', BUTTON_R2: 'Escape'
+  };
+
+  // held inputs; the same button may come both as a key and as an axis, and
+  // two buttons may press the same key
+  const keysDown = new Set();
+  let axesDown = new Set();
+  let applied = new Set();              // key names now held on the machine
+  let activeButtons = new Set();
+  let testBox = null;
+  let testLog = [];
+  let lastAxes = null;
+
+  function update() {
+    const now = new Set([...keysDown, ...axesDown]);
+    const pressed = [...now].filter((b) => !activeButtons.has(b));
+    activeButtons = now;
+    if (testBox) return;
+    const chooser = $('chooser');
+    if (chooser && !chooser.hidden) {
+      setKeys(new Set());
+      pressed.forEach((b) => chooserButton(chooser, b));
+      return;
+    }
+    for (const b of pressed) {
+      const m = MAP[b];
+      if (m && m[0] === '!') action(m.slice(1));
+    }
+    setKeys(new Set([...now].map((b) => MAP[b]).filter((m) => m && m[0] !== '!')));
+  }
+
+  function setKeys(want) {
+    if (!window.ep) return;
+    const next = new Set(applied);
+    for (const k of applied) if (!want.has(k)) { try { ep.keyUp(k); } catch (e) { } next.delete(k); }
+    // keyDown throws while no machine runs yet
+    for (const k of want) if (!applied.has(k)) { try { ep.keyDown(k); next.add(k); } catch (e) { } }
+    applied = next;
+  }
+
+  function chooserButton(box, b) {
+    const btns = [...box.querySelectorAll('button')].filter((x) => x.offsetParent);
+    const i = btns.indexOf(document.activeElement);
+    if (b === 'DPAD_DOWN' || b === 'DPAD_UP') {
+      const n = btns[(i + (b === 'DPAD_DOWN' ? 1 : -1) + btns.length) % btns.length];
+      if (n) { n.focus(); n.scrollIntoView({ block: 'nearest' }); }
+    } else if (b === 'BUTTON_A' || b === 'BUTTON_START') {
+      if (i >= 0) btns[i].click();
+    } else if (b === 'BUTTON_B') $('chooser-cancel').click();
+  }
+
+  function shortcut(code) {             // the page's own Alt shortcuts
+    const o = { code, altKey: true, bubbles: true, cancelable: true };
+    document.body.dispatchEvent(new KeyboardEvent('keydown', o));
+    document.body.dispatchEvent(new KeyboardEvent('keyup', o));
+  }
+
+  function action(name) {
+    switch (name) {
+      case 'menu': window.Android && Android.menu(); break;
+      case 'save': shortcut('Digit1'); toast('Gyorsmentés: 1. hely'); break;
+      case 'load': shortcut('Digit5'); break;
+      case 'kbd': $('tb-kbd').click(); break;
+      case 'turbo':
+        $('btn-turbo').click();
+        toast($('btn-turbo').classList.contains('on') ? 'Turbó be' : 'Turbó ki');
+        break;
+      case 'rewind':
+        if (!$('rw-on').checked) { $('rw-on').click(); toast('Visszatekerés bekapcsolva: innentől L2 = vissza 5 mp'); }
+        else shortcut('KeyB');
+        break;
+      case 'reset': $('btn-reset').click(); break;
+      case 'cold': $('btn-cold').click(); break;
+      case 'ui': document.body.classList.remove('app-game'); break;
+      case 'test': showTest(); break;
+    }
+  }
+
+  function toast(text) {
+    let t = $('app-toast');
+    if (!t) { t = document.createElement('div'); t.id = 'app-toast'; document.body.append(t); }
+    t.textContent = text;
+    t.hidden = !text;
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => { t.hidden = true; }, 3500);
+  }
+
+  // --- button test ---
+  function showTest() {
+    releaseAll();
+    testLog = [];
+    lastAxes = null;
+    testBox = document.createElement('div');
+    testBox.id = 'app-test';
+    testBox.innerHTML = '<h2>Gombteszt és gépadatok</h2><pre></pre>' +
+      '<div>Nyomd meg sorban a gombokat, és mozgasd a karokat. Kilépés: Vissza gomb vagy itt:</div>' +
+      '<p><button>Bezárás</button></p><pre></pre>';
+    testBox.querySelector('button').onclick = closeTest;
+    document.body.append(testBox);
+    const [infoBox, logBox] = testBox.querySelectorAll('pre');
+    let info = {};
+    try { info = JSON.parse(Android.info()); } catch (e) { }
+    let frames = 0, t0 = performance.now(), fps = '…';
+    const box = testBox;
+    const tick = () => {
+      if (testBox !== box) return;
+      frames++;
+      const t = performance.now();
+      if (t - t0 > 1000) { fps = (frames * 1000 / (t - t0)).toFixed(1); frames = 0; t0 = t; }
+      infoBox.textContent = Object.entries({ ...info, 'Kép (WebView)': innerWidth + '×' + innerHeight + ' ×' +
+        devicePixelRatio + ', ' + fps + ' fps', 'Emulátor': ($('st-speed') || {}).textContent })
+        .map(([k, v]) => k + ': ' + v).join('\n');
+      logBox.textContent = 'Lenyomva: ' + ([...activeButtons].join(' ') || '–') + '\nKarok: ' +
+        (lastAxes ? 'bal ' + lastAxes.slice(0, 2) + ' | jobb ' + lastAxes.slice(2, 4) + ' | hat ' +
+          lastAxes.slice(4, 6) + ' | L2 ' + lastAxes[6] + ' R2 ' + lastAxes[7] : '–') + '\n\n' + testLog.join('\n');
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  function closeTest() { if (testBox) testBox.remove(); testBox = null; releaseAll(); }
+  function logTest(s) { if (testBox) { testLog.unshift(s); testLog.length = Math.min(testLog.length, 24); } }
+
+  function releaseAll() {
+    keysDown.clear();
+    axesDown = new Set();
+    activeButtons = new Set();
+    setKeys(new Set());
+  }
+
+  window.epApp = {
+    key(name, down, code, scan, device) {
+      logTest((down ? '▼ ' : '▲ ') + name + '  kód ' + code + ', scan ' + scan + '  [' + device + ']');
+      if (down) keysDown.add(name); else keysDown.delete(name);
+      update();
+    },
+    // [left x, y, right x, y, hat x, y, L2, R2]
+    axes(a) {
+      lastAxes = a;
+      const s = new Set();
+      if (a[0] < -0.5 || a[4] < -0.5) s.add('DPAD_LEFT');
+      if (a[0] > 0.5 || a[4] > 0.5) s.add('DPAD_RIGHT');
+      if (a[1] < -0.5 || a[5] < -0.5) s.add('DPAD_UP');
+      if (a[1] > 0.5 || a[5] > 0.5) s.add('DPAD_DOWN');
+      if (a[6] > 0.5) s.add('BUTTON_L2');
+      if (a[7] > 0.5) s.add('BUTTON_R2');
+      axesDown = s;
+      update();
+    },
+    otherKey(name) { logTest('▼ ' + name + '  (nem gamepad-gomb)'); },
+    releaseAll,
+    action,
+    // the Back button; true: handled here, else the menu opens
+    back() {
+      if (testBox) { closeTest(); return true; }
+      const chooser = $('chooser');
+      if (chooser && !chooser.hidden) { $('chooser-cancel').click(); return true; }
+      if (!document.body.classList.contains('app-game')) { document.body.classList.add('app-game'); return true; }
+      return false;
+    },
+    // files picked in the system dialog: given to the page as if chosen there
+    async open(list) {
+      try {
+        const dt = new DataTransfer();
+        for (const f of list) {
+          const r = await fetch(f.url);
+          if (!r.ok) throw new Error('nem olvasható: ' + f.name);
+          dt.items.add(new File([await r.arrayBuffer()], f.name));
+        }
+        const input = $('file-any');
+        input.files = dt.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      } catch (e) { toast('Betöltési hiba: ' + (e.message || e)); }
+    }
+  };
+
+  // downloads (state, disk, tape, picture): a WebView cannot save blob: links
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (!this.download || !/^(blob|data):/.test(this.href) || !window.Android) return click.call(this);
+    const name = this.download;
+    fetch(this.href).then((r) => r.blob()).then((b) => {
+      const rd = new FileReader();
+      rd.onload = () => toast(Android.save(name, rd.result.slice(rd.result.indexOf(',') + 1)) ?
+        'Mentve: Download/Ep128web/' + name : 'Nem sikerült menteni: ' + name);
+      rd.readAsDataURL(b);
+    }).catch((e) => toast('Nem sikerült menteni: ' + e.message));
+  };
+
+  // the buttons come from Android; the page must not read the pad as well.
+  // No service worker: the files are in the APK.
+  navigator.getGamepads = () => [];
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register = () => Promise.reject(new Error('not used in the app'));
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.body.classList.add('app-game');
+    const kbd = $('vkbd');
+    const fit = () => document.body.style.setProperty('--app-kbd', kbd.hidden ? '0px' : kbd.offsetHeight + 'px');
+    new ResizeObserver(fit).observe(kbd);
+    // the page's status line is hidden in the game view
+    new MutationObserver(() => {
+      const s = $('st-msg').textContent;
+      if (s && document.body.classList.contains('app-game')) toast(s);
+    }).observe($('st-msg'), { childList: true, characterData: true, subtree: true });
+  });
+})();

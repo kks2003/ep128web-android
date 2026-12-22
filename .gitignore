@@ -1,0 +1,10 @@
+.gradle/
+build/
+webroot/
+local.properties
+*.apk
+# ROMs must never be committed
+*.rom
+*roms*.bin
+test-out/
+ep128web-android.apk

@@ -1,0 +1,29 @@
+/* Game view: only the picture (and the on-screen keyboard when asked for). */
+body.app-game { margin: 0; padding: 0; overflow: hidden; background: #000; }
+body.app-game #bar, body.app-game #panel, body.app-game #status,
+body.app-game #qs-group, body.app-game #touch-bar, body.app-game #vjoy,
+body.app-game #typer { display: none !important; }
+body.app-game #layout, body.app-game #left { display: block; margin: 0; padding: 0; max-width: none; }
+body.app-game #play {
+  position: fixed; inset: 0; z-index: 10; margin: 0; padding: 0; background: #000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+body.app-game #screen-wrap {
+  flex: 0 0 auto; margin: 0; border-radius: 0; max-width: none; max-height: none; height: auto;
+  width: min(100vw, calc((100vh - var(--app-kbd, 0px)) * var(--screen-ar, 1.3333)));
+}
+body.app-game #vkbd { flex: 0 0 auto; width: 100%; box-sizing: border-box; margin: 0; }
+
+#app-toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10000;
+  max-width: 80vw; padding: 8px 16px; border-radius: 8px;
+  background: rgba(0, 0, 0, .85); color: #fff; font: 16px sans-serif;
+}
+#app-toast[hidden] { display: none; }
+#app-test {
+  position: fixed; inset: 0; z-index: 9999; overflow: auto; padding: 16px 24px;
+  background: #101428; color: #eee; font: 15px/1.45 sans-serif;
+}
+#app-test pre { font: 14px/1.4 monospace; margin: 8px 0; white-space: pre-wrap; }
+#app-test h2 { margin: 0 0 8px; }
+#app-test button { font-size: 16px; padding: 8px 20px; }
