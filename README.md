@@ -5,13 +5,13 @@ Videoton TVC) Android-appként, kézikonzolra: Anbernic RG476H (Android 13).
 Teljesen net nélkül működik: minden az APK-ban van, az app internet-engedélyt
 sem kér.
 
-**Állapot: próbaváltozat (0.3).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
+**Állapot: próbaváltozat (0.4).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
 jól működnek, a sebesség 100%.
 
 ## Telepítés
 
 1. Töltsd le az APK-t (bejelentkezés nem kell):
-   **[ep128web-android-0.3.apk](apk/ep128web-android-0.3.apk)** (a megnyíló
+   **[ep128web-android-0.4.apk](apk/ep128web-android-0.4.apk)** (a megnyíló
    oldalon a letöltés gomb).
 2. A microSD-n csinálj egy mappát, például `TVC`, és tedd bele a játékokat
    (almappák is lehetnek) és az `ep128emu_roms-2.0.11.bin` ROM-csomagot
@@ -45,8 +45,7 @@ Ismert fájlok: `.cas .com .bas .prg .tap .tzx .cdt .wav .dsk .img .zip .ep128s
 
 Ezeket jó lenne tudni:
 
-1. Select → *Gombteszt és gépadatok*: 120 Hz-et ír-e a mostani frissítésnél?
-   Mozgasd a két kart, nyomd be őket (L3, R3), és nyomd meg a bal alsó két
+1. Select → *Gombteszt és gépadatok*: mozgasd a két kart, nyomd be őket (L3, R3), és nyomd meg a bal alsó két
    gombot is; készíts róluk fotót.
 2. Sikerült-e kiválasztani a mappát, és jól kezelhető-e a játékválasztó?
 3. Játszható-e a gombokkal egy olyan játék, ami billentyűket kér (Gombkiosztás,
@@ -92,6 +91,12 @@ vagy az app egy funkciója (turbó, visszatekerés, mentés…).
 L1 nyitja meg; TVC-nél az igazi gép kiosztását követi. D-pad: választás, **A**: a kijelölt billentyű (nyomva tartható),
 **X**: SPACE, **Y**: DEL, **Start**: RETURN, **B** vagy L1: bezárás. A SHIFT, CTRL
 és ALT a következő billentyűig lenyomva marad. Érintéssel is működik.
+
+### Képfrissítés
+
+Az app a konzol saját beállítását használja (például 60 Hz). A TVC és az
+Enterprise másodpercenként 50 képet rajzol; ha a görgetés egyenetlen, a Select →
+*Képfrissítés* pont a leggyorsabb módra vált (RG476H: 120 Hz), és ugyanitt vissza.
 
 A *Teljes Ep128web-felület* a weboldal összes beállítását mutatja (gépválasztás,
 lemezek, kártyák, képernyő-effektek); a Vissza gomb visszavisz a játékhoz. A

@@ -87,6 +87,17 @@ pad BUTTON_X
 log 8-test 'button test: .*BUTTON_X'
 log 8-speed 'button test: .* fps'
 shot 8-test
+# the refresh rate's menu item: fourth from the end
+pad BACK
+for r in 'gyors' 'a konzol'; do
+  pad BUTTON_SELECT; sleep 2
+  pad DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_UP DPAD_UP DPAD_UP BUTTON_A
+  sleep 2
+  pad BUTTON_SELECT; sleep 1
+  pad DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
+  expect "9-refresh-$(echo $r | cut -c1)" "Képfrissítés: $r"
+  pad BUTTON_B; sleep 1
+done
 adb logcat -d > test-out/logcat.txt
 grep -E 'chromium.*CONSOLE|E AndroidRuntime' test-out/logcat.txt | grep -v 'button test' | cut -c1-200 | head -30
 grep -q "FATAL EXCEPTION" test-out/logcat.txt && bad crash

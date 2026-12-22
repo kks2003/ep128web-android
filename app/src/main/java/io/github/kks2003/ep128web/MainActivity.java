@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String OPENED = "/__opened/";
     private static final int REQ_LOAD = 1, REQ_CHOOSER = 2, REQ_FOLDER = 3;
-    private static final String LIBRARY = "/__library/", PREF_FOLDER = "folder";
+    private static final String LIBRARY = "/__library/", PREF_FOLDER = "folder", PREF_FAST = "fastDisplay";
     private static final int MAX_FILES = 5000, MAX_DEPTH = 6;
 
     private WebView web;
@@ -92,20 +92,28 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * The machines draw 50 pictures a second: a display mode of 50 or 100 Hz if
-     * there is one, else the fastest (the RG476H has 60, 90 and 120 Hz, and
-     * starts apps in 60): the shorter a refresh, the more even the pictures.
+     * The console's own refresh rate, or if asked for in the menu, the best one
+     * for the machines' 50 pictures a second: 50 or 100 Hz if there is one, else
+     * the fastest (the RG476H has 60, 90 and 120 Hz): the shorter a refresh, the
+     * more even the pictures, but it may use more of the battery.
      */
     private void pickDisplayMode() {
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.preferredDisplayModeId = fastDisplay() ? bestMode().getModeId() : 0;   // 0: the system's
+        getWindow().setAttributes(p);
+    }
+
+    private boolean fastDisplay() {
+        return getPreferences(MODE_PRIVATE).getBoolean(PREF_FAST, false);
+    }
+
+    private Display.Mode bestMode() {
         Display d = getDisplayCompat();
         Display.Mode now = d.getMode(), best = now;
         for (Display.Mode m : d.getSupportedModes())
             if (m.getPhysicalWidth() == now.getPhysicalWidth()
                     && m.getPhysicalHeight() == now.getPhysicalHeight() && score(m) > score(best)) best = m;
-        if (best == now) return;
-        WindowManager.LayoutParams p = getWindow().getAttributes();
-        p.preferredDisplayModeId = best.getModeId();
-        getWindow().setAttributes(p);
+        return best;
     }
 
     private static float score(Display.Mode m) {
@@ -231,13 +239,20 @@ public class MainActivity extends Activity {
         String[] items = {
                 "Játékválasztó", "Játékmappa kiválasztása…", "Egy fájl betöltése…", "Gyorsmentés", "Gyorsmentés betöltése",
                 "Gombkiosztás…", "Képernyő-billentyűzet be / ki", "Turbó be / ki", "Reset", "Hideg reset",
+                "Képfrissítés: " + (fastDisplay() ? "gyors (" + Math.round(bestMode().getRefreshRate()) + " Hz)" : "a konzolé"),
                 "Teljes Ep128web-felület", "Gombteszt és gépadatok", "Kilépés"};
-        String[] acts = {"picker", null, null, "save", "load", "map", "kbd", "turbo", "reset", "cold", "ui", "test", null};
+        String[] acts = {"picker", null, null, "save", "load", "map", "kbd", "turbo", "reset", "cold", null, "ui", "test", null};
         menu = new AlertDialog.Builder(this)
                 .setTitle("Ep128web")
                 .setItems(items, (d, i) -> {
                     if (i == 1) pickFolder();
                     else if (i == 2) pick(REQ_LOAD, true);
+                    else if (i == items.length - 4) {
+                        getPreferences(MODE_PRIVATE).edit().putBoolean(PREF_FAST, !fastDisplay()).apply();
+                        pickDisplayMode();
+                        toast(fastDisplay() ? "Képfrissítés: " + Math.round(bestMode().getRefreshRate()) + " Hz"
+                                : "Képfrissítés: a konzol beállítása szerint");
+                    }
                     else if (i == items.length - 1) finishAndRemoveTask();
                     else js("epApp.action(" + quote(acts[i]) + ")");
                 })
