@@ -5,13 +5,13 @@ Videoton TVC) Android-appként, kézikonzolra: Anbernic RG476H (Android 13).
 Teljesen net nélkül működik: minden az APK-ban van, az app internet-engedélyt
 sem kér.
 
-**Állapot: próbaváltozat (0.7).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
+**Állapot: próbaváltozat (0.8).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
 jól működnek, a sebesség 100%.
 
 ## Telepítés
 
 1. Töltsd le az APK-t (bejelentkezés nem kell):
-   **[ep128web-android-0.7.apk](apk/ep128web-android-0.7.apk)** (a megnyíló
+   **[ep128web-android-0.8.apk](apk/ep128web-android-0.8.apk)** (a megnyíló
    oldalon a letöltés gomb).
 2. A microSD-n csinálj egy mappát, például `TVC`, és tedd bele a játékokat
    (almappák is lehetnek) és az `ep128emu_roms-2.0.11.bin` ROM-csomagot
@@ -94,9 +94,13 @@ L1 nyitja meg; TVC-nél az igazi gép kiosztását követi. D-pad: választás, 
 
 ### Képméret
 
-Select → *Kép: arányos / kitöltés*: a kép az egész képernyőt kitölti (kissé
-torzítva), vagy megtartja az arányait. Az app megjegyzi. (Ugyanez a beállítások
-nézetben: Nézet → Teljes képernyőn a kép.) A gép saját kerete így is látszik.
+Alapból a kép a gép kerete nélkül, az egész képernyőt kitöltve látszik. A Select
+menüben mindkettő átkapcsolható, és az app megjegyzi:
+
+- *Kép: arányos / kitöltés*: a kitöltés kissé torzít, az arányos megtartja a kép
+  arányait (oldalt vagy fent fekete sáv marad).
+- *A gép kerete: elrejtés / mutatás*: ha egy játék a keretbe is rajzol, az app
+  annyit megmutat belőle, amennyit a játék használ.
 
 ### Képfrissítés
 

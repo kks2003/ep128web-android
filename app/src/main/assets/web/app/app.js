@@ -162,6 +162,12 @@
         toast(fill ? 'Kép: kitöltés (torzítva)' : 'Kép: arányos');
         break;
       }
+      case 'border': {
+        border.set(!border.hidden());
+        store('border', !border.hidden());
+        toast(border.hidden() ? 'A gép kerete elrejtve' : 'A gép kerete látszik');
+        break;
+      }
       case 'test': picker.close(); mapper.close(); showTest(); break;
     }
   }
@@ -238,6 +244,15 @@
   }
 
   const { store } = window.appPad;
+  // the last finished picture in the emulator's memory
+  function frame() {
+    if (!module || !ep.state().ready || !module._ep_frame_count()) return null;
+    const { width: w, height: h } = ep.frameSize();
+    const stride = module._ep_frame_width(), p = module._ep_frame_buffer() >> 2;
+    return { px: new Uint32Array(module.HEAPU8.buffer, p * 4, stride * h), stride, x: (stride - w) / 2, w, h, type: ep.state().type };
+  }
+  let border = null;
+
   const mapper = window.createMapper({ toast, closed: () => home() });
   const picker = window.createPicker({ inUse: () => used, toast, waitState, pageState, open: (l) => window.epApp.open(l) });
 
@@ -394,8 +409,12 @@
     // the game whose button map is used: the file loaded last
     $('file-any').addEventListener('change', (e) => {
       const f = [...e.target.files].find((x) => !/rom.*\.bin$|\.rom$/i.test(x.name));
-      if (f) mapper.setGame(f.name);
+      if (f) { mapper.setGame(f.name); border.restart(); }
     }, true);
+    border = window.createBorder({ frame, active: () => window.ep && document.body.classList.contains('app-game') });
+    border.set(store('border') !== true);          // true: shown
+    // by default the picture fills the screen (once: the page has stored its own default)
+    if (!store('fitset')) { store('fitset', true); document.querySelector('[data-fsfit="fill"]').click(); }
     picker.start();
   });
 })();

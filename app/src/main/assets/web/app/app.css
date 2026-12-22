@@ -10,7 +10,12 @@ body.app-game #play {
 }
 body.app-game #screen-wrap {
   flex: 0 0 auto; margin: 0; border-radius: 0; max-width: none; max-height: none; height: auto;
-  width: min(100vw, calc((100vh - var(--app-kbd, 0px)) * var(--screen-ar, 1.3333)));
+  aspect-ratio: var(--app-ar, 1.3333);
+  width: min(100vw, calc((100vh - var(--app-kbd, 0px)) * var(--app-ar, 1.3333)));
+}
+/* without the machine's border (border.js) */
+body.app-game #screen-wrap.app-noborder > :is(#screen, #screen-gl, #crt-fx) {
+  transform-origin: 0 0; transform: var(--app-crop);
 }
 /* the page's View menu, picture in full screen: fill (its own rule needs the
    browser's full screen) */

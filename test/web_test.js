@@ -93,8 +93,13 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await page.evaluate(() => ep.ready());
   ok(/BASIC/i.test(await page.evaluate(() => ep.screenText())), 'ROM package loaded, BASIC starts');
   await shot('2-basic');
-  const box = await page.locator('#screen').boundingBox();
-  ok(box.width > 520 && box.x >= 0 && box.y >= 0 && box.y + box.height <= 481, 'picture fits: ' + JSON.stringify(box));
+  // by default: without the border, on the whole screen
+  const px = (r) => [r.x, r.y, r.width, r.height].map(Math.round).join();
+  const wrapBox = async () => { await page.waitForTimeout(500); return px(await page.locator('#screen-wrap').boundingBox()); };
+  const canvasBox = async () => px(await page.locator('#screen').boundingBox());
+  // the usual TVC area (80..592 x 24..264 of 672 x 288) on 640 x 480
+  const CROPPED = '-100,-48,840,576';
+  ok(await wrapBox() === '0,0,640,480' && await canvasBox() === CROPPED, 'default: no border, the whole screen: ' + await canvasBox());
 
   // the ROM's copy of the keyboard matrix, row 8 (0B59h): b4 ACC, b3 FIRE
   const row8 = async () => { await page.waitForTimeout(150); return page.evaluate(() => ep.peek(0x0B59) & 0x18); };
@@ -118,7 +123,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await key('BUTTON_L1', true); await key('BUTTON_L1', false);
   await page.waitForTimeout(300);
   await shot('3-keyboard');
-  const v = await page.locator('#vkbd').boundingBox(), sc = await page.locator('#screen').boundingBox();
+  const v = await page.locator('#vkbd').boundingBox(), sc = await page.locator('#screen-wrap').boundingBox();
   ok(v && v.y + v.height <= 481 && sc.y >= 0 && sc.y + sc.height <= v.y + 1, 'keyboard and picture fit');
   const layout = await page.evaluate(() => [...document.querySelectorAll('#vkbd .row')].map((r) => [...r.querySelectorAll('.k')].map((k) => k.lastChild.textContent).join(' ')));
   ok(layout.join('|') === 'Í 0 1 2 3 4 5 6 7 8 9 Ö Ü Ó * ^ INS ESC|@ ; Q W E R T Z U I O P Ő Ú [ ] DEL|< \\ A S D F G H J K L É Á Ű RETURN|LOCK SHIFT Y X C V B N M , . - SHIFT|CTRL SPACE ALT',
@@ -177,22 +182,40 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   const b2 = await page.locator('#screen').boundingBox();
   ok(await full() && b2.height >= 479, 'the full screen button: the picture fills the screen again');
 
-  const size = async () => { await page.waitForTimeout(200); return page.evaluate(() => ['screen-wrap', 'screen'].map((i) => { const b = document.getElementById(i).getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join(); }).join(' ')); };
-  const keep = await size();
+  await page.evaluate(() => epApp.action('border'));
+  ok(await wrapBox() === '0,0,640,480' && await canvasBox() === '0,0,640,480', 'with the border, filled: ' + await canvasBox());
   await page.evaluate(() => epApp.action('fit'));
-  ok(await size() === '0,0,640,480 0,0,640,480', 'fill: the picture on the whole screen: ' + await size());
+  ok(await wrapBox() === '40,0,560,480', 'with the border, right proportions: ' + await wrapBox());
+  await page.evaluate(() => epApp.action('border'));
+  ok(await wrapBox() === '0,15,640,450' || /^0,\d+,640,\d+$|^\d+,0,\d+,480$/.test(await wrapBox()), 'no border, right proportions: ' + await wrapBox());
+  await shot('8-prop');
+  await page.evaluate(() => epApp.action('fit'));
+  await page.evaluate(() => epApp.action('kbd'));
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => { const a = document.getElementById('screen-wrap').getBoundingClientRect(), k = document.getElementById('vkbd').getBoundingClientRect(); return a.width === 640 && a.bottom <= k.top + 1 && k.bottom <= 481; }), 'fill with the keyboard');
+  await page.evaluate(() => epApp.action('kbd'));
   await shot('8-fill');
-  await page.evaluate(() => epApp.action('kbd'));
-  await page.waitForTimeout(200);
-  ok(await page.evaluate(() => { const a = document.getElementById('screen').getBoundingClientRect(), k = document.getElementById('vkbd').getBoundingClientRect(); return a.width === 640 && a.bottom <= k.top + 1 && k.bottom <= 481; }), 'fill with the keyboard');
-  await page.evaluate(() => epApp.action('kbd'));
-  await page.evaluate(() => epApp.action('fit'));
-  ok(await size() === keep, 'the right proportions again: ' + keep);
-  await page.evaluate(() => epApp.action('fit'));
+  // a program that draws in the border (made up pictures)
+  const areas = await page.evaluate(() => {
+    const f = { px: new Uint32Array(768 * 288), stride: 768, x: 48, w: 672, h: 288, type: 'tvc' };
+    const fill = (x0, y0, x1, y1, c) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) f.px[y * 768 + 48 + x] = c(x, y); };
+    const b = createBorder({ frame: () => f, active: () => true });
+    const look = () => { b.set(true); b.look(); b.look(); return b.area().join(); };
+    const out = [];
+    const noise = (x, y) => (x * 7 + y * 13) % 5;
+    fill(0, 0, 672, 288, () => 9); fill(80, 24, 592, 264, noise); out.push(look());
+    fill(0, 0, 672, 288, (x, y) => (y >> 3) + 20); fill(80, 24, 592, 264, noise); out.push(look());      // color bars
+    for (let y = 100; y < 104; y++) fill(30, y, 80, y + 1, () => 3); out.push(look());                    // changes in mid-line
+    fill(48, 24, 624, 264, noise); out.push(look());                                                      // wider picture
+    fill(48, 8, 624, 280, noise); out.push(look());                                                       // higher too
+    b.set(false);
+    return out;
+  });
+  ok(areas.join(' ') === '80,24,592,264 80,24,592,264 80,24,592,264 48,24,624,264 48,8,624,280', 'pictures in the border: ' + areas.join(' '));
 
   await page.reload();
   await page.waitForFunction(() => window.ep && ep.state().ready && ep.state().paused && document.querySelector('#app-picker .row'));
-  ok(await size() === '0,0,640,480 0,0,640,480', 'fill is kept after a restart');
+  ok(await wrapBox() === '0,0,640,480' && await canvasBox() === CROPPED, 'kept after a restart: ' + await canvasBox());
   ok(true, 'ROMs kept after a restart, the list is shown');
   if (game) {
     ok(await row() === 'Alma', 'game selected');

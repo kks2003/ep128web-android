@@ -18,6 +18,6 @@ fi
 cd webroot/web
 rm -rf pr-preview .github .nojekyll sw.js
 # the app's own script and style (app/src/main/assets/web/app)
-sed -i 's|</head>|<link rel="stylesheet" href="app/app.css"><script src="app/pad.js"></script><script src="app/mapper.js"></script><script src="app/picker.js"></script><script src="app/app.js"></script></head>|' index.html
+sed -i 's|</head>|<link rel="stylesheet" href="app/app.css"><script src="app/pad.js"></script><script src="app/mapper.js"></script><script src="app/picker.js"></script><script src="app/border.js"></script><script src="app/app.js"></script></head>|' index.html
 grep -q 'app/app.js' index.html
 echo "webroot/web: $(cat build.txt 2>/dev/null)"
