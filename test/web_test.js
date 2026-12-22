@@ -141,6 +141,14 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   ok(!(await page.evaluate(() => epApp.back())), 'Back in the game view: menu');
 
   await page.addInitScript((l) => { window.LIB = l; }, lib);
+  const full = () => page.evaluate(() => document.body.classList.contains('app-game'));
+  await page.evaluate(() => epApp.action('ui'));
+  await page.waitForTimeout(300);
+  ok(!(await full()) && await page.locator('#tb-full').isVisible(), 'settings view');
+  await page.click('#tb-full');
+  const b2 = await page.locator('#screen').boundingBox();
+  ok(await full() && b2.height >= 479, 'the full screen button: the picture fills the screen again');
+
   await page.reload();
   await page.waitForFunction(() => window.ep && ep.state().ready && ep.state().paused && document.querySelector('#app-picker .row'));
   ok(true, 'ROMs kept after a restart, the list is shown');

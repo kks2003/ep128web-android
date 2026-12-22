@@ -71,7 +71,7 @@ oldalra várjuk.
 | L2 | vissza 5 másodpercet (az első megnyomás bekapcsolja) |
 | L3, R3 | játékválasztó |
 | Jobb kar | szabad, kiosztható |
-| Select, Vissza | menü (játékválasztó, mappa, betöltés, gyorsmentés, reset, teljes felület, gombteszt, kilépés) |
+| Select, Vissza | menü (játékválasztó, mappa, betöltés, gyorsmentés, reset, beállítások nézet, gombteszt, kilépés) |
 
 ### Gombkiosztás játékonként
 
@@ -98,8 +98,10 @@ Az app a konzol saját beállítását használja (például 60 Hz). A TVC és a
 Enterprise másodpercenként 50 képet rajzol; ha a görgetés egyenetlen, a Select →
 *Képfrissítés* pont a leggyorsabb módra vált (RG476H: 120 Hz), és ugyanitt vissza.
 
-A *Teljes Ep128web-felület* a weboldal összes beállítását mutatja (gépválasztás,
-lemezek, kártyák, képernyő-effektek); a Vissza gomb visszavisz a játékhoz. A
+A játék alapból teljes képernyős. A Select → *Teljes képernyő / beállítások
+nézet* a weboldal összes beállítását mutatja (gépválasztás, lemezek, kártyák,
+képernyő-effektek); a Vissza gomb, a ⛶ vagy ugyanez a menüpont visszavisz a
+teljes képernyőre. A
 letöltések (állapot, lemez, kép) a `Download/Ep128web` mappába kerülnek.
 
 ## Fordítás

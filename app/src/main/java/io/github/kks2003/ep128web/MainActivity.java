@@ -240,7 +240,7 @@ public class MainActivity extends Activity {
                 "Játékválasztó", "Játékmappa kiválasztása…", "Egy fájl betöltése…", "Gyorsmentés", "Gyorsmentés betöltése",
                 "Gombkiosztás…", "Képernyő-billentyűzet be / ki", "Turbó be / ki", "Reset", "Hideg reset",
                 "Képfrissítés: " + (fastDisplay() ? "gyors (" + Math.round(bestMode().getRefreshRate()) + " Hz)" : "a konzolé"),
-                "Teljes Ep128web-felület", "Gombteszt és gépadatok", "Kilépés"};
+                "Teljes képernyő / beállítások nézet", "Gombteszt és gépadatok", "Kilépés"};
         String[] acts = {"picker", null, null, "save", "load", "map", "kbd", "turbo", "reset", "cold", null, "ui", "test", null};
         menu = new AlertDialog.Builder(this)
                 .setTitle("Ep128web")

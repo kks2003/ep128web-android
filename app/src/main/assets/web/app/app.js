@@ -140,7 +140,11 @@
       case 'reset': $('btn-reset').click(); break;
       case 'cold': $('btn-cold').click(); break;
       case 'picker': mapper.close(); picker.open(); break;
-      case 'ui': picker.close(); mapper.close(); document.body.classList.remove('app-game'); break;
+      case 'ui': picker.close(); mapper.close(); {
+        const game = document.body.classList.toggle('app-game');
+        if (!game) toast('Teljes képernyő: Vissza gomb, ⛶ vagy a menü');
+        break;
+      }
       case 'test': picker.close(); mapper.close(); showTest(); break;
     }
   }
@@ -288,6 +292,9 @@
       rd.readAsDataURL(b);
     }).catch((e) => toast('Nem sikerült menteni: ' + e.message));
   };
+
+  // the page's full screen button (also F10): the app's own full-screen view
+  Element.prototype.requestFullscreen = async () => { document.body.classList.add('app-game'); };
 
   // the buttons come from Android; the page must not read the pad as well.
   // No service worker: the files are in the APK.
