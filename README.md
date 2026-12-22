@@ -9,14 +9,28 @@ sem kér.
 
 ## Telepítés
 
-1. Töltsd le az APK-t: *Actions* → legutóbbi *APK* futás → *Artifacts* →
-   `ep128web-android` (zip, benne az `.apk`; GitHub-bejelentkezés kell hozzá).
+1. Töltsd le az APK-t (bejelentkezés nem kell):
+   **[ep128web-android-0.1.apk](https://github.com/kks2003/ep128web-android/raw/main/apk/ep128web-android-0.1.apk)**
 2. Másold microSD-re, és a konzol fájlkezelőjéből telepítsd (engedélyezni kell
    az ismeretlen forrásból való telepítést).
 3. Másold a kártyára az `ep128emu_roms-2.0.11.bin` ROM-csomagot is
    ([ep128.hu](http://ep128.hu/Emu/ep128emu_roms-2.0.11.bin)). Az appban
    Select → *Játék vagy ROM betöltése…*. Csak egyszer kell, az app megjegyzi.
    A ROM-ok szerzői jogi okból nincsenek a csomagban.
+
+## Tesztelőknek
+
+Ezeket jó lenne tudni (igazi RG476H-n az app még nem volt kipróbálva):
+
+1. Select → *Gombteszt és gépadatok*: nyomd végig az összes gombot, mozgasd a
+   karokat, és készíts róla fotót. Ha a Select nem nyitja meg a menüt, próbáld
+   a Vissza gombot.
+2. Betölthető-e a ROM-csomag és egy játék (`.cas`, `.zip`, `.dsk`)?
+3. Jó-e a hang, a sebesség és a görgetés?
+4. Kilépés és újraindítás után megmaradt-e a ROM és a gyorsmentés?
+
+A visszajelzést az [Issues](https://github.com/kks2003/ep128web-android/issues)
+oldalra várjuk.
 
 ## Gombok
 

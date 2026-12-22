@@ -3,6 +3,7 @@ build/
 webroot/
 local.properties
 *.apk
+!apk/*.apk
 # ROMs must never be committed
 *.rom
 *roms*.bin
