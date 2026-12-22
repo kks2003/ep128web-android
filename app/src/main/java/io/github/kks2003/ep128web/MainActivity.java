@@ -12,6 +12,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
@@ -55,7 +56,9 @@ public class MainActivity extends Activity {
     // reserved by Google for this use, never resolves on the internet
     private static final String HOST = "appassets.androidplatform.net";
     private static final String OPENED = "/__opened/";
-    private static final int REQ_LOAD = 1, REQ_CHOOSER = 2;
+    private static final int REQ_LOAD = 1, REQ_CHOOSER = 2, REQ_FOLDER = 3;
+    private static final String LIBRARY = "/__library/", PREF_FOLDER = "folder";
+    private static final int MAX_FILES = 5000, MAX_DEPTH = 6;
 
     private WebView web;
     private ValueCallback<Uri[]> chooser;
@@ -220,14 +223,15 @@ public class MainActivity extends Activity {
     private void showMenu() {
         if (isFinishing() || (menu != null && menu.isShowing())) return;
         String[] items = {
-                "Játék vagy ROM betöltése…", "Gyorsmentés", "Gyorsmentés betöltése",
+                "Játékválasztó", "Játékmappa kiválasztása…", "Egy fájl betöltése…", "Gyorsmentés", "Gyorsmentés betöltése",
                 "Képernyő-billentyűzet be / ki", "Turbó be / ki", "Reset", "Hideg reset",
                 "Teljes Ep128web-felület", "Gombteszt és gépadatok", "Kilépés"};
-        String[] acts = {null, "save", "load", "kbd", "turbo", "reset", "cold", "ui", "test", null};
+        String[] acts = {"picker", null, null, "save", "load", "kbd", "turbo", "reset", "cold", "ui", "test", null};
         menu = new AlertDialog.Builder(this)
                 .setTitle("Ep128web")
                 .setItems(items, (d, i) -> {
-                    if (i == 0) pick(REQ_LOAD, true);
+                    if (i == 1) pickFolder();
+                    else if (i == 2) pick(REQ_LOAD, true);
                     else if (i == items.length - 1) finishAndRemoveTask();
                     else js("epApp.action(" + quote(acts[i]) + ")");
                 })
@@ -261,6 +265,80 @@ public class MainActivity extends Activity {
         }
     }
 
+    // --- the games' folder ---
+
+    private Uri folder() {
+        String s = getPreferences(MODE_PRIVATE).getString(PREF_FOLDER, null);
+        return s == null ? null : Uri.parse(s);
+    }
+
+    private void pickFolder() {
+        Uri now = folder();
+        // the dialog opens in the present folder, or in "TVC" if there is one
+        Uri start = now != null
+                ? DocumentsContract.buildDocumentUriUsingTree(now, DocumentsContract.getTreeDocumentId(now))
+                : DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:TVC");
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                .putExtra(DocumentsContract.EXTRA_INITIAL_URI, start);
+        try {
+            startActivityForResult(i, REQ_FOLDER);
+        } catch (ActivityNotFoundException e) {
+            toast("Nincs mappaválasztó a gépen");
+        }
+    }
+
+    private void setFolder(Uri tree) {
+        Uri old = folder();
+        try {
+            getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (old != null && !old.equals(tree))
+                getContentResolver().releasePersistableUriPermission(old, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException e) { /* the old one was already gone */ }
+        getPreferences(MODE_PRIVATE).edit().putString(PREF_FOLDER, tree.toString()).apply();
+        scan();
+    }
+
+    /** Lists the folder in the background, then calls epApp.library(). */
+    private void scan() {
+        Uri tree = folder();
+        new Thread(() -> {
+            JSONObject o = new JSONObject();
+            try {
+                if (tree != null) {
+                    String root = DocumentsContract.getTreeDocumentId(tree);
+                    o.put("folder", root.substring(root.indexOf(':') + 1));
+                    JSONArray files = new JSONArray();
+                    try {
+                        list(tree, root, "", 0, files);
+                        o.put("files", files);
+                    } catch (RuntimeException e) {     // card taken out, permission lost
+                        o.put("error", String.valueOf(e.getMessage()));
+                    }
+                }
+            } catch (JSONException e) { /* cannot happen: constant keys */ }
+            runOnUiThread(() -> { if (!isDestroyed()) js("epApp.library(" + o + ")"); });
+        }).start();
+    }
+
+    /** Adds [name, folder, document id, size] of every file. */
+    private void list(Uri tree, String dir, String path, int depth, JSONArray out) {
+        List<String[]> dirs = new ArrayList<>();
+        String[] cols = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE};
+        try (Cursor c = getContentResolver().query(
+                DocumentsContract.buildChildDocumentsUriUsingTree(tree, dir), cols, null, null, null)) {
+            if (c == null) throw new IllegalStateException("not readable: " + dir);
+            while (c.moveToNext() && out.length() < MAX_FILES) {
+                String id = c.getString(0), name = c.getString(1);
+                if (id == null || name == null || name.startsWith(".")) continue;
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))) dirs.add(new String[]{id, name});
+                else out.put(new JSONArray().put(name).put(path).put(id).put(c.getLong(3)));
+            }
+        }
+        if (depth < MAX_DEPTH) for (String[] d : dirs)
+            list(tree, d[0], path.isEmpty() ? d[1] : path + "/" + d[1], depth + 1, out);
+    }
+
     private void cancelChooser() {
         if (chooser != null) chooser.onReceiveValue(null);
         chooser = null;
@@ -277,6 +355,8 @@ public class MainActivity extends Activity {
         if (req == REQ_CHOOSER) {
             if (chooser != null) chooser.onReceiveValue(uris.isEmpty() ? null : uris.toArray(new Uri[0]));
             chooser = null;
+        } else if (req == REQ_FOLDER) {
+            if (!uris.isEmpty()) setFolder(uris.get(0));
         } else if (req == REQ_LOAD && !uris.isEmpty()) {
             JSONArray list = new JSONArray();
             try {
@@ -320,12 +400,17 @@ public class MainActivity extends Activity {
             String scheme = u.getScheme();
             if ("blob".equals(scheme) || "data".equals(scheme)) return null;
             String path = u.getPath();
-            if (!HOST.equals(u.getHost()) || path == null || path.contains("..")) return answer(403, "text/plain", null);
+            if (!HOST.equals(u.getHost()) || path == null) return answer(403, "text/plain", null);
             try {
                 if (path.startsWith(OPENED)) {
                     Uri f = opened.get(Integer.parseInt(path.substring(OPENED.length())));
                     return answer(200, "application/octet-stream", getContentResolver().openInputStream(f));
                 }
+                if (path.startsWith(LIBRARY)) {
+                    Uri f = DocumentsContract.buildDocumentUriUsingTree(folder(), path.substring(LIBRARY.length()));
+                    return answer(200, "application/octet-stream", getContentResolver().openInputStream(f));
+                }
+                if (path.contains("..")) return answer(403, "text/plain", null);
                 if (path.equals("/")) path = "/index.html";
                 return answer(200, mime(path), getAssets().open("web" + path));
             } catch (IOException | RuntimeException e) {
@@ -389,6 +474,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void menu() {
             runOnUiThread(MainActivity.this::showMenu);
+        }
+
+        @JavascriptInterface
+        public void pickFolder() {
+            runOnUiThread(MainActivity.this::pickFolder);
+        }
+
+        /** Answers with epApp.library(). */
+        @JavascriptInterface
+        public void scan() {
+            runOnUiThread(MainActivity.this::scan);
         }
 
         /** Saves a file the page offers for download into Download/Ep128web. */

@@ -10,7 +10,8 @@
     DPAD_UP: 'Joy1Up', DPAD_DOWN: 'Joy1Down', DPAD_LEFT: 'Joy1Left', DPAD_RIGHT: 'Joy1Right',
     BUTTON_A: 'Joy1Fire', BUTTON_B: 'Joy1Fire', BUTTON_X: 'Space', BUTTON_Y: 'Enter',
     BUTTON_START: 'Enter', BUTTON_SELECT: '!menu', BUTTON_MODE: '!menu',
-    BUTTON_L1: '!kbd', BUTTON_R1: '!turbo', BUTTON_L2: '!rewind', BUTTON_R2: 'Escape'
+    BUTTON_L1: '!kbd', BUTTON_R1: '!turbo', BUTTON_L2: '!rewind', BUTTON_R2: 'Escape',
+    BUTTON_THUMBL: '!picker', BUTTON_THUMBR: '!picker'
   };
 
   // held inputs; the same button may come both as a key and as an axis, and
@@ -23,22 +24,32 @@
   let testLog = [];
   let lastAxes = null;
 
+  // buttons still held when a list or the test closed: they do nothing in the
+  // game until released (e.g. the A that started it)
+  let blocked = new Set();
+  let wasModal = false;
+
   function update() {
     const now = new Set([...keysDown, ...axesDown]);
-    const pressed = [...now].filter((b) => !activeButtons.has(b));
+    const before = activeButtons;
+    const pressed = [...now].filter((b) => !before.has(b));
     activeButtons = now;
-    if (testBox) return;
     const chooser = $('chooser');
-    if (chooser && !chooser.hidden) {
-      setKeys(new Set());
-      pressed.forEach((b) => chooserButton(chooser, b));
-      return;
-    }
+    const inChooser = !!chooser && !chooser.hidden;
+    const modal = !!testBox || inChooser || picker.isOpen();
+    if (wasModal && !modal) blocked = new Set(before);
+    wasModal = modal;
+    for (const b of blocked) if (!now.has(b)) blocked.delete(b);
+    if (modal) setKeys(new Set());
+    if (testBox) return;
+    if (inChooser) { pressed.forEach((b) => chooserButton(chooser, b)); return; }
+    if (picker.isOpen()) { picker.buttons(pressed, now); return; }
     for (const b of pressed) {
       const m = MAP[b];
       if (m && m[0] === '!') action(m.slice(1));
     }
-    setKeys(new Set([...now].map((b) => MAP[b]).filter((m) => m && m[0] !== '!')));
+    if (picker.isOpen()) return;
+    setKeys(new Set([...now].filter((b) => !blocked.has(b)).map((b) => MAP[b]).filter((m) => m && m[0] !== '!')));
   }
 
   function setKeys(want) {
@@ -83,8 +94,9 @@
         break;
       case 'reset': $('btn-reset').click(); break;
       case 'cold': $('btn-cold').click(); break;
-      case 'ui': document.body.classList.remove('app-game'); break;
-      case 'test': showTest(); break;
+      case 'picker': picker.open(); break;
+      case 'ui': picker.close(); document.body.classList.remove('app-game'); break;
+      case 'test': picker.close(); showTest(); break;
     }
   }
 
@@ -119,7 +131,8 @@
       if (testBox !== box) return;
       frames++;
       const t = performance.now();
-      if (t - t0 > 1000) { fps = (frames * 1000 / (t - t0)).toFixed(1); frames = 0; t0 = t; }
+      if (t - t0 > 1000) { fps = (frames * 1000 / (t - t0)).toFixed(1); frames = 0; t0 = t;
+        console.log('button test: ' + fps + ' fps, ' + ($('st-speed') || {}).textContent); }
       put(infoBox, Object.entries({ ...info, 'Kép (WebView)': innerWidth + '×' + innerHeight + ' ×' +
         devicePixelRatio + ', ' + fps + ' fps', 'Emulátor': ($('st-speed') || {}).textContent })
         .map(([k, v]) => k + ': ' + v).join('\n'));
@@ -137,10 +150,28 @@
     keysDown.clear();
     axesDown = new Set();
     activeButtons = new Set();
+    picker.stopRepeat();
     setKeys(new Set());
   }
 
+  // the machine runs, or it waits for the ROMs: 'ready' / 'roms' / '' (starting)
+  function pageState() {
+    try { if (window.ep && ep.state().ready) return 'ready'; } catch (e) { }
+    return $('overlay') && !$('overlay').hidden ? 'roms' : '';
+  }
+  async function waitState(wanted, ms) {
+    for (const t0 = performance.now(); performance.now() - t0 < ms;) {
+      const s = pageState();
+      if (s && (!wanted || s === wanted)) return s;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return pageState();
+  }
+
+  const picker = window.createPicker({ toast, waitState, pageState, open: (l) => window.epApp.open(l) });
+
   window.epApp = {
+    library: (o) => picker.library(o),
     key(name, down, code, scan, device) {
       logTest((down ? '▼ ' : '▲ ') + name + '  kód ' + code + ', scan ' + scan + '  [' + device + ']');
       if (down) keysDown.add(name); else keysDown.delete(name);
@@ -167,6 +198,7 @@
       if (testBox) { closeTest(); return true; }
       const chooser = $('chooser');
       if (chooser && !chooser.hidden) { $('chooser-cancel').click(); return true; }
+      if (picker.isOpen()) { picker.close(); return true; }
       if (!document.body.classList.contains('app-game')) { document.body.classList.add('app-game'); return true; }
       return false;
     },
@@ -182,7 +214,9 @@
         const input = $('file-any');
         input.files = dt.files;
         input.dispatchEvent(new Event('change', { bubbles: true }));
-      } catch (e) { toast('Betöltési hiba: ' + (e.message || e)); }
+        console.log('app: opened ' + list.map((f) => f.name).join(', '));
+        return true;
+      } catch (e) { toast('Betöltési hiba: ' + (e.message || e)); return false; }
     }
   };
 
@@ -212,7 +246,8 @@
     // the page's status line is hidden in the game view
     new MutationObserver(() => {
       const s = $('st-msg').textContent;
-      if (s && document.body.classList.contains('app-game')) toast(s);
+      if (s && !picker.isOpen() && document.body.classList.contains('app-game')) toast(s);
     }).observe($('st-msg'), { childList: true, characterData: true, subtree: true });
+    picker.start();
   });
 })();

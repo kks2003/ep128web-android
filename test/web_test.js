@@ -18,26 +18,51 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   await page.addInitScript(() => {
     window.calls = [];
     window.Android = { info: () => '{"Android":"teszt"}', menu: () => calls.push('menu'),
+      scan: () => setTimeout(() => window.epApp.library(window.LIB || {}), 50), pickFolder: () => calls.push('folder'),
       save: (n, d) => { calls.push('save ' + n + ' ' + d.length); return true; } };
   });
   await page.route('**/*', (r) => {
     const u = new URL(r.request().url());
     if (u.origin !== HOST) { outside.push(u.href); return r.abort(); }
-    const m = /^\/__opened\/(\d+)$/.exec(u.pathname);
+    const m = /^\/__(?:opened|library)\/(\d+)$/.exec(u.pathname);
     const f = m ? files[m[1]] : ['app/src/main/assets/web', 'webroot/web'].map((d) => path.join(root, d, u.pathname)).find((x) => fs.existsSync(x));
     if (!f) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ body: fs.readFileSync(f), contentType: MIME[f.split('.').pop()] || 'application/octet-stream' });
   });
   const shot = async (n) => { if (shots) await page.screenshot({ path: path.join(shots, n + '.png') }); };
-  const open = (i) => page.evaluate(([n, i]) => epApp.open([{ name: n, url: '/__opened/' + i }]), [path.basename(files[i]), i]);
   const key = (n, d) => page.evaluate(([n, d]) => epApp.key(n, d, 0, 0, 'teszt'), [n, d]);
   const held = () => page.evaluate(() => ep.state().keys);
 
   await page.goto(HOST + '/index.html');
   await page.waitForFunction(() => window.ep && !document.getElementById('overlay').hidden);
-  await shot('1-rom');
-  await open(0);
+  await page.waitForTimeout(300);
+  await shot('1-first-start');
+  const tap = async (n) => { await key(n, true); await key(n, false); };
+  const row = () => page.evaluate(() => (document.querySelector('#app-picker .sel .name') || {}).textContent);
+  await tap('BUTTON_A');
+  ok(await page.evaluate(() => calls.includes('folder')), 'first start: A asks for the folder');
+  // the folder is chosen: a ROM package (loaded by itself) and games
+  const lib = { folder: 'TVC', files: [[path.basename(roms), '', '0', 555907], ['jegyzet.txt', '', '9', 5]] };
+  for (let i = 0; i < 40; i++) lib.files.push(['Proba_' + (i + 1) + '.cas', i % 2 ? 'Teszt' : '', String(100 + i), 1000]);
+  lib.files.push(['Alma.cas', '', '1', 1000], ['Zebra.zip', 'Akció/Régi', '3', 1000]);
+  await page.evaluate((l) => { window.LIB = l; Android.scan(); }, lib);
   await page.waitForFunction(() => document.getElementById('overlay').hidden, null, { timeout: 30000 });
+  await page.waitForFunction(() => ep.state().ready && ep.state().paused);
+  ok(true, 'ROM package found in the folder, the machine waits behind the list');
+  ok(await page.locator('#app-picker .row').count() === 42, 'only the games are listed');
+  ok(await row() === 'Alma', 'first game selected: ' + await row());
+  await tap('DPAD_UP'); ok(await row() === 'Zebra', 'up from the first: last');
+  await tap('BUTTON_L2'); ok(await row() === 'Proba 1', 'L2: previous letter: ' + await row());
+  await tap('BUTTON_X'); await tap('BUTTON_R1');
+  ok(await page.locator('#app-picker .row').count() === 1 && await row() === 'Proba 1', 'favourite');
+  await tap('BUTTON_L1');
+  await page.waitForTimeout(100);
+  await shot('1-list');
+  await key('DPAD_DOWN', true); await page.waitForTimeout(1500); await key('DPAD_DOWN', false);
+  const r1 = await row(); await page.waitForTimeout(300);
+  ok(Number(r1.split(' ')[1]) > 8 && await row() === r1, 'held down button runs, then stops: ' + r1);
+  await tap('BUTTON_B');
+  ok(!(await page.$('#app-picker')) && !(await page.evaluate(() => ep.state().paused)), 'B closes the list, the machine runs');
   await page.evaluate(() => ep.ready());
   ok(/BASIC/i.test(await page.evaluate(() => ep.screenText())), 'ROM package loaded, BASIC starts');
   await shot('2-basic');
@@ -80,12 +105,19 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
   ok(await page.evaluate(() => epApp.back()) && !(await page.$('#app-test')), 'Back closes the test');
   ok(!(await page.evaluate(() => epApp.back())), 'Back in the game view: menu');
 
+  await page.addInitScript((l) => { window.LIB = l; }, lib);
   await page.reload();
-  await page.evaluate(() => ep.ready());
-  ok(true, 'ROMs kept after a restart');
+  await page.waitForFunction(() => window.ep && ep.state().ready && ep.state().paused && document.querySelector('#app-picker .row'));
+  ok(true, 'ROMs kept after a restart, the list is shown');
   if (game) {
-    await open(1);
-    await page.waitForTimeout(15000);
+    ok(await row() === 'Alma', 'game selected');
+    await key('BUTTON_A', true);
+    await page.waitForFunction(() => !document.getElementById('app-picker'));
+    await key('DPAD_LEFT', true);
+    ok(String(await held()) === 'Joy1Left', 'the A that started the game does not fire: ' + await held());
+    await key('BUTTON_A', false); await key('DPAD_LEFT', false);
+    await page.waitForTimeout(12000);
+    ok(await page.evaluate(() => JSON.parse(localStorage.getItem('epapp.recent'))[0]) === '1', 'kept among the recent ones');
     await shot('5-game');
   }
   console.log('requests outside the app (blocked):', outside);

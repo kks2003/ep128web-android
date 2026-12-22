@@ -27,3 +27,27 @@ body.app-game #vkbd { flex: 0 0 auto; width: 100%; box-sizing: border-box; margi
 #app-test pre { font: 14px/1.4 monospace; margin: 8px 0; white-space: pre-wrap; }
 #app-test h2 { margin: 0 0 8px; }
 #app-test button { font-size: 16px; padding: 8px 20px; }
+
+/* --- game list --- */
+#app-picker {
+  position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column;
+  background: #101428; color: #eee; font: 18px/1.3 sans-serif;
+}
+#app-picker button {
+  border: 0; border-radius: 6px; padding: 6px 12px; background: #262d55; color: #eee; font: inherit; box-shadow: none;
+}
+#app-picker .head, #app-picker .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; background: #191f40; }
+#app-picker .head .on { background: #ffd24a; color: #111; }
+#app-picker .head .folder { margin-left: auto; font-size: 14px; opacity: .8; }
+#app-picker .foot { font-size: 13px; }
+#app-picker .foot button { padding: 4px 8px; }
+#app-picker .foot span { opacity: .75; }
+#app-picker .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+#app-picker .row { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; }
+#app-picker .row.sel { background: #3a52c4; }
+#app-picker .star { flex: 0 0 18px; color: #ffd24a; }
+#app-picker .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#app-picker .dir { flex: 0 1 auto; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; opacity: .7; }
+#app-picker .ext { flex: 0 0 52px; text-align: right; font-size: 12px; opacity: .7; }
+#app-picker .empty { max-width: 560px; margin: 32px auto; padding: 0 20px; text-align: center; }
+#app-picker .big { margin-top: 12px; padding: 12px 24px; background: #ffd24a; color: #111; }

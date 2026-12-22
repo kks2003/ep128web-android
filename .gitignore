@@ -9,3 +9,4 @@ local.properties
 *roms*.bin
 test-out/
 ep128web-android.apk
+test-files/

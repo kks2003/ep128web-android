@@ -1,52 +1,85 @@
 #!/bin/sh
-# Starts the APK on a running Android emulator / device and checks that the
-# page runs (without ROMs), the menu opens and the button test sees a button.
+# Runs the APK on an Android emulator / device, with test-files/ (the ROM
+# package and Logika/NONOGRAM2026.CAS) as the games' folder: chooses the folder
+# in Android's dialog, starts the game with the buttons, then the button test.
 cd "$(dirname "$0")/.."
 mkdir -p test-out
 PKG=io.github.kks2003.ep128web
 FAIL=0
 
+pad() { for k in "$@"; do adb shell input gamepad keyevent "KEYCODE_$k"; done; }
+shot() { adb exec-out screencap -p > "test-out/$1.png"; }
+bad() { echo "FAIL $1"; FAIL=1; }
+
 # waits until the text is on the screen (web content is in the dump too)
 expect() {
-  for i in $(seq 1 10); do
+  for i in 1 2 3 4 5 6 7 8 9 10; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb shell cat /sdcard/ui.xml > "test-out/$1.xml" 2>/dev/null
-    if grep -q "$2" "test-out/$1.xml"; then
-      adb exec-out screencap -p > "test-out/$1.png"
-      echo "ok   $1: $2"
-      return 0
-    fi
-    sleep 2
+    if grep -qi "$2" "test-out/$1.xml"; then shot "$1"; echo "ok   $1: $2"; return 0; fi
+    sleep 1
   done
-  adb exec-out screencap -p > "test-out/$1.png"
-  echo "FAIL $1: \"$2\" is not on the screen"
-  FAIL=1
+  shot "$1"
+  bad "$1: \"$2\" is not on the screen"
+}
+# taps the element with this text in the last dump
+tap() {
+  XY=$(tr '>' '\n' < "test-out/$1.xml" | grep -i "text=\"$2\"" | head -1 |
+    sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
+  adb shell input tap $XY
+}
+# waits for a line of the page's console
+log() {
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    L=$(adb logcat -d | grep CONSOLE | grep "$2" | tail -1)
+    if [ -n "$L" ]; then echo "ok   $1: $(echo "$L" | sed -E 's/.*CONSOLE[^"]*"([^"]*)".*/\1/')"; return 0; fi
+    sleep 1
+  done
+  bad "$1: \"$2\" is not in the log"
 }
 
 adb install -r ep128web-android.apk || exit 1
+adb push test-files /sdcard/TVC >/dev/null
 adb logcat -c
 # the console's screen
 adb shell wm size 960x1280
 adb shell wm density 320
 adb shell am start -W -n $PKG/.MainActivity
 expect 1-start 'ep128emu_roms'
-adb shell input gamepad keyevent KEYCODE_BUTTON_SELECT
-expect 2-menu 'Teljes Ep128web'
+
+pad BUTTON_A
+expect 2-folder 'use this folder'
+tap 2-folder 'use this folder'
+expect 3-allow 'text="allow"'
+tap 3-allow 'allow'
+log 4-library 'app: library TVC, 2 files'
+log 4-roms 'app: opened ep128emu_roms'
+expect 4-list 'NONOGRAM2026'
+pad BUTTON_A
+log 5-game 'app: opened NONOGRAM2026'
+sleep 12
+shot 5-game
+
+# after a restart: the list and the ROMs without asking
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity
+expect 6-restart 'NONOGRAM2026'
+log 6-library 'app: library TVC, 2 files'
+pad BUTTON_A
+log 6-game 'app: opened NONOGRAM2026'
+sleep 5
+
+pad BUTTON_SELECT
+expect 7-menu 'Teljes Ep128web'
 # to the end of the list with the D-pad, one up, A
-for i in 1 2 3 4 5 6 7 8 9 10 11; do adb shell input gamepad keyevent KEYCODE_DPAD_DOWN; done
-adb shell input gamepad keyevent KEYCODE_DPAD_UP
-adb exec-out screencap -p > test-out/2-menu-selected.png
-adb shell input gamepad keyevent KEYCODE_BUTTON_A
-expect 3-test 'WebView'
-adb shell input gamepad keyevent KEYCODE_BUTTON_X
-sleep 2
-adb exec-out screencap -p > test-out/4-button.png
-# from the log: uiautomator cannot read a text that keeps changing
-if adb logcat -d | grep -q 'button test: .*BUTTON_X'; then echo "ok   4-button: BUTTON_X"
-else echo "FAIL 4-button: no BUTTON_X in the log"; FAIL=1; fi
-adb shell input keyevent KEYCODE_BACK
-expect 5-back 'ep128emu_roms'
+pad DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_UP BUTTON_A
+sleep 4
+pad BUTTON_X
+log 8-test 'button test: .*BUTTON_X'
+log 8-speed 'button test: .* fps'
+shot 8-test
 adb logcat -d > test-out/logcat.txt
-grep -E 'chromium.*CONSOLE|E AndroidRuntime|FATAL' test-out/logcat.txt | head -40
-if grep -q "FATAL EXCEPTION" test-out/logcat.txt; then echo "FAIL crash"; FAIL=1; fi
+grep -E 'chromium.*CONSOLE|E AndroidRuntime' test-out/logcat.txt | grep -v 'button test' | cut -c1-200 | head -30
+grep -q "FATAL EXCEPTION" test-out/logcat.txt && bad crash
 exit $FAIL
