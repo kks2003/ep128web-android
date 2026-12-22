@@ -26,11 +26,15 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       # only for the test: not in the APK, not in the repository
+      - uses: actions/cache@v4
+        id: files
+        with: { path: test-files, key: test-files-1 }
       - name: ROM package and a game for the test
+        if: steps.files.outputs.cache-hit != 'true'
         run: |
           mkdir -p test-files/Logika
-          curl -fsSL --retry 3 -o test-files/ep128emu_roms-2.0.11.bin http://ep128.hu/Emu/ep128emu_roms-2.0.11.bin
-          curl -fsSL --retry 3 -o test-files/Logika/NONOGRAM2026.CAS https://github.com/kks2003/Nonogram-tvc/raw/HEAD/NONOGRAM2026.CAS
+          curl -fsSL --connect-timeout 15 --max-time 60 --retry 5 --retry-all-errors -o test-files/ep128emu_roms-2.0.11.bin http://ep128.hu/Emu/ep128emu_roms-2.0.11.bin
+          curl -fsSL --connect-timeout 15 --max-time 60 --retry 5 --retry-all-errors -o test-files/Logika/NONOGRAM2026.CAS https://github.com/kks2003/Nonogram-tvc/raw/HEAD/NONOGRAM2026.CAS
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
