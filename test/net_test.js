@@ -33,7 +33,7 @@ function texts() {
   texts();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'net'));
   fs.copyFileSync(game, path.join(dir, 'game.cas'));
-  execFileSync('python3', ['-c', 'import sys,zipfile; zipfile.ZipFile(sys.argv[1],"w").write(sys.argv[2],"game.cas")', path.join(dir, 'g.zip'), path.join(dir, 'game.cas')]);
+  execFileSync('python3', ['-c', 'import sys,zipfile; zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_DEFLATED).write(sys.argv[2],"game.cas")', path.join(dir, 'g.zip'), path.join(dir, 'game.cas')]);
   const zip = fs.readFileSync(path.join(dir, 'g.zip'));
   fs.rmSync(dir, { recursive: true });
 
@@ -45,7 +45,12 @@ function texts() {
   page.on('console', (m) => { if (/no such text|not in the catalogue/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(() => {
     window.calls = [];
-    AbortSignal.timeout = undefined;          // Android 13's own WebView (101) has none
+    // what Android 13's own WebView (101) does not have
+    AbortSignal.timeout = undefined;
+    for (const n of ['CompressionStream', 'DecompressionStream']) {
+      const C = window[n];
+      window[n] = class extends C { constructor(f) { if (f === 'deflate-raw') throw new TypeError('Unsupported compression format'); super(f); } };
+    }
     window.Android = { info: () => '{}', menu: () => calls.push('menu'), exit: () => calls.push('exit'), pickFolder: () => {},
       texts: (l, t) => { window.sent = [l, JSON.parse(t)]; }, save: () => true,
       scan: () => setTimeout(() => window.epApp.library({ folder: 'TVC', files: [['ep128emu_roms.bin', '', '0', 555907], ['Alma.cas', '', '1', 9]] }), 50) };
@@ -80,6 +85,21 @@ function texts() {
   await page.reload();
   await page.waitForFunction(() => window.ep && ep.state().ready && ep.state().paused, null, { timeout: 40000 });
   ok(await page.evaluate(() => I18N.lang) === 'en', 'English after a restart too');
+  // app/old.js against zlib: every kind of block
+  const zlib = require('zlib'), samples = [Buffer.alloc(0), Buffer.from('a'), Buffer.alloc(300000, 'abc'), require('crypto').randomBytes(70000), fs.readFileSync(game), fs.readFileSync(roms).subarray(0, 400000), fs.readFileSync(__filename)];
+  let same = 0;
+  for (const s of samples) for (const o of [{ level: 0 }, { level: 1 }, { level: 9 }, { strategy: zlib.constants.Z_FIXED }, { strategy: zlib.constants.Z_HUFFMAN_ONLY }]) {
+    const got = await page.evaluate(async (t) => {
+      const run = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new S('deflate-raw'))).arrayBuffer());
+      const b = await run(await (await fetch('data:;base64,' + t)).arrayBuffer(), DecompressionStream);
+      const again = await run(await run(b, CompressionStream), DecompressionStream);
+      const hex = async (x) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', x))].map((v) => v.toString(16).padStart(2, '0')).join('');
+      return [await hex(b), await hex(again)].join();
+    }, zlib.deflateRawSync(s, o).toString('base64'));
+    const h = require('crypto').createHash('sha256').update(s).digest('hex');
+    if (got === h + ',' + h) same++;
+  }
+  ok(same === samples.length * 5, 'zip data on an old WebView: ' + same + ' / ' + samples.length * 5);
   await tap('BUTTON_L1');
   await page.waitForFunction(() => document.querySelectorAll('#app-picker .row').length > 1000);
   const n = await page.locator('#app-picker .row').count();

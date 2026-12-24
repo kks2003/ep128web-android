@@ -141,6 +141,7 @@ shot 11-game
 adb logcat -d | grep -E ' Ep128web|CONSOLE.*app: ' | cut -c1-250 | tail -12
 network disable
 adb shell am force-stop $PKG
+adb logcat -d | grep CONSOLE | grep Error: | grep -v 'Failed to fetch\|not used in the app' && bad '11-errors'
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity
 expect 12-list 'NONOGRAM2026'
@@ -149,6 +150,7 @@ pad BUTTON_A
 log 12-kept 'app: opened online'
 sleep 12
 shot 12-game
+adb logcat -d | grep CONSOLE | grep Error: | grep -v 'Failed to fetch\|not used in the app' && bad '12-errors'
 # B in the list before a game was started: out to the launcher
 adb shell am force-stop $PKG
 for b in BUTTON_B BACK; do
