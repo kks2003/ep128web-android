@@ -10,14 +10,12 @@ import android.content.pm.PackageInfo;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
-import android.net.http.SslError;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
-import android.util.Log;
 import android.view.Display;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -25,10 +23,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
-import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -464,7 +460,8 @@ public class MainActivity extends Activity {
             String scheme = u.getScheme();
             if ("blob".equals(scheme) || "data".equals(scheme)) return null;
             String path = u.getPath();
-            if (NET.equals(u.getHost()) && "https".equals(scheme)) return null;    // from the network
+            if (NET.equals(u.getHost()) && "https".equals(scheme) && "GET".equals(r.getMethod()))
+                return answer(200, mime(String.valueOf(path)), new NetStream(u.toString()));
             if (!HOST.equals(u.getHost()) || path == null) return answer(403, "text/plain", null);
             try {
                 if (path.startsWith(OPENED)) {
@@ -484,17 +481,6 @@ public class MainActivity extends Activity {
         }
 
         @Override
-        public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-            Log.w("Ep128web", r.getUrl() + ": " + e.getDescription());
-        }
-
-        @Override
-        public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) {
-            Log.w("Ep128web", String.valueOf(e));
-            h.cancel();
-        }
-
-        @Override
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             if (HOST.equals(r.getUrl().getHost())) return false;
             try {
@@ -509,7 +495,7 @@ public class MainActivity extends Activity {
     private static WebResourceResponse answer(int code, String mime, InputStream in) {
         boolean text = mime.startsWith("text/") || mime.endsWith("javascript") || mime.endsWith("json");
         return new WebResourceResponse(mime, text ? "utf-8" : null, code,
-                code == 200 ? "OK" : "Error", Map.of("Cache-Control", "no-store"),
+                code == 200 ? "OK" : "Error", Map.of("Cache-Control", "no-store", "Access-Control-Allow-Origin", "https://" + HOST),
                 in == null ? new ByteArrayInputStream(new byte[0]) : in);
     }
 
@@ -522,6 +508,8 @@ public class MainActivity extends Activity {
             case "wasm": return "application/wasm";
             case "svg": return "image/svg+xml";
             case "png": return "image/png";
+            case "gif": return "image/gif";
+            case "jpg": return "image/jpeg";
             case "txt": return "text/plain";
             default: return "application/octet-stream";
         }

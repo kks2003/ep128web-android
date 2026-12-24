@@ -276,7 +276,10 @@
       if (!r.ok) return r;
       b = new Uint8Array(await r.arrayBuffer());
     } finally { clearTimeout(timer); }
-    const zip = b[0] === 0x50 && b[1] === 0x4B;        // the ROMs are kept by the page
+    // a file the server does not have comes as an empty one (NetStream.java)
+    const zip = b[0] === 0x50 && b[1] === 0x4B;
+    if (!zip && b.length < 100000) return new Response(null, { status: 404 });
+    // the ROM package is not a zip, the page keeps it
     if (kept && zip) await kept.put(what, new Response(b)).catch((e) => console.warn('app: ' + e));
     return new Response(b);
   };

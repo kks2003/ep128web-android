@@ -55,7 +55,7 @@ function texts() {
     if (u.hostname === 'tvc.homeserver.hu') {
       asked.push(u.href);
       if (!net) return r.abort();
-      if (u.pathname === '/dl.php') return u.searchParams.get('file').includes('roms') || net === 404 ? r.fulfill({ status: 404, body: '' })
+      if (u.pathname === '/dl.php') return u.searchParams.get('file').includes('roms') || net === 404 ? r.fulfill({ body: '', headers: { 'Access-Control-Allow-Origin': '*' } })
         : r.fulfill({ body: zip, contentType: 'application/zip', headers: { 'Access-Control-Allow-Origin': '*' } });
       return r.fulfill({ body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#36c"/></svg>', contentType: 'image/svg+xml' });
     }

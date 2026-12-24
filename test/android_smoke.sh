@@ -45,7 +45,11 @@ log() {
 network() { adb shell svc wifi $1; adb shell svc data $1; sleep 8; }
 
 adb install -r ep128web-android.apk || exit 1
-adb push test-files /sdcard/TVC >/dev/null
+# the storage may not be ready right after the start
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  adb shell mkdir -p /sdcard/TVC && adb push test-files/. /sdcard/TVC/ >/dev/null && break
+  sleep 3
+done
 network disable
 adb logcat -c
 # the console's screen
