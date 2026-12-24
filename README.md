@@ -51,6 +51,10 @@ kijelöltet, a gépet és a bővítőkártyákat is a programhoz állítja; **Y*
 mind, játékok, demók, oktató, felhasználói, letöltöttek. A lista net nélkül is
 böngészhető, és amit egyszer elindítottál (✓), az később net nélkül is indul.
 
+A lemezes (`.dsk`) programoknál alapból csak a lemez tartalma jelenik meg. Hogy
+be is töltődjön: Select → *Teljes képernyő / beállítások nézet* → Gép menü →
+*TVC lemez ráhúzásakor* → `LOAD "*"`.
+
 ## Nyelv
 
 Select → *Nyelv (Language)*: magyar, angol, német, ukrán. A futó játék megmarad.
