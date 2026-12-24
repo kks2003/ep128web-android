@@ -1,6 +1,6 @@
 // Helpers for everything on the screen that the console's buttons drive.
 'use strict';
-window.appPad = {
+window.appPad = Object.assign(window.appPad || {}, {
   // press(button) for each new press; a held direction repeats
   repeater(press) {
     let timer = 0, key = '';
@@ -107,4 +107,4 @@ window.appPad = {
     } catch (e) { }
     return null;
   }
-};
+});

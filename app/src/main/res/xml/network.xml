@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tvc.homeserver.hu does not send its intermediate certificate (ZeroSSL ECC
+     DV SSL CA 2, valid until 2035), so the app brings it. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain>tvc.homeserver.hu</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/zerossl_ecc_dv_ssl_ca2" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

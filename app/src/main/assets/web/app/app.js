@@ -3,6 +3,7 @@
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id);
+  const { T, F, store } = window.appPad;
 
   // held inputs; the same button may come both as a key and as an axis, and
   // two buttons may press the same key
@@ -125,12 +126,12 @@
 
   function action(name) {
     if (/^(load|kbd|turbo|rewind|reset|cold|basic)$/.test(name)) {
-      if (pageState() !== 'ready') { toast('Először a ROM-csomag kell: tedd a játékok mappájába.'); return; }
+      if (pageState() !== 'ready') { toast(T('Először a ROM-csomag kell: tedd a játékok mappájába.')); return; }
       use();
     }
     switch (name) {
       case 'menu': window.Android && Android.menu(); break;
-      case 'save': shortcut('Digit1'); store('savedgame', mapper.game()); toast('Gyorsmentés: 1. hely'); break;
+      case 'save': shortcut('Digit1'); store('savedgame', mapper.game()); toast(T('Gyorsmentés: 1. hely')); break;
       case 'load': shortcut('Digit5'); mapper.setGame(store('savedgame') || mapper.game()); break;
       case 'kbd':
         kbdRelease();
@@ -141,10 +142,10 @@
       case 'map': picker.close(); if (kbdOpen()) action('kbd'); mapper.open(); break;
       case 'turbo':
         $('btn-turbo').click();
-        toast($('btn-turbo').classList.contains('on') ? 'Turbó be' : 'Turbó ki');
+        toast($('btn-turbo').classList.contains('on') ? T('Turbó be') : T('Turbó ki'));
         break;
       case 'rewind':
-        if (!$('rw-on').checked) { $('rw-on').click(); toast('Visszatekerés bekapcsolva: innentől a gomb 5 mp-et ugrik vissza'); }
+        if (!$('rw-on').checked) { $('rw-on').click(); toast(T('Visszatekerés bekapcsolva: innentől a gomb 5 mp-et ugrik vissza')); }
         else shortcut('KeyB');
         break;
       case 'reset': $('btn-reset').click(); break;
@@ -153,19 +154,19 @@
       case 'ui': picker.close(); mapper.close(); {
         const game = document.body.classList.toggle('app-game');
         if (game) home();
-        else toast('Teljes képernyő: Vissza gomb, ⛶ vagy a menü');
+        else toast(T('Teljes képernyő: Vissza gomb, ⛶ vagy a menü'));
         break;
       }
       case 'fit': {
         const fill = !document.body.classList.contains('fs-fill');
         document.querySelector('[data-fsfit="' + (fill ? 'fill' : 'keep') + '"]').click();
-        toast(fill ? 'Kép: kitöltés (torzítva)' : 'Kép: arányos');
+        toast(fill ? T('Kép: kitöltés (torzítva)') : T('Kép: arányos'));
         break;
       }
       case 'border': {
         border.set(!border.hidden());
         store('border', !border.hidden());
-        toast(border.hidden() ? 'A gép kerete elrejtve' : 'A gép kerete látszik');
+        toast(border.hidden() ? T('A gép kerete elrejtve') : T('A gép kerete látszik'));
         break;
       }
       case 'test': picker.close(); mapper.close(); showTest(); break;
@@ -188,9 +189,9 @@
     lastAxes = null;
     testBox = document.createElement('div');
     testBox.id = 'app-test';
-    testBox.innerHTML = '<h2>Gombteszt és gépadatok</h2><pre></pre>' +
-      '<div>Nyomd meg sorban a gombokat, és mozgasd a karokat. Kilépés: Vissza gomb vagy itt:</div>' +
-      '<p><button>Bezárás</button></p><pre></pre>';
+    testBox.innerHTML = '<h2>' + T('Gombteszt és gépadatok') + '</h2><pre></pre>' +
+      '<div>' + T('Nyomd meg sorban a gombokat, és mozgasd a karokat. Kilépés: Vissza gomb vagy itt:') + '</div>' +
+      '<p><button>' + T('Bezárás') + '</button></p><pre></pre>';
     testBox.querySelector('button').onclick = closeTest;
     document.body.append(testBox);
     const [infoBox, logBox] = testBox.querySelectorAll('pre');
@@ -205,12 +206,12 @@
       const t = performance.now();
       if (t - t0 > 1000) { fps = (frames * 1000 / (t - t0)).toFixed(1); frames = 0; t0 = t; info2 = audioInfo();
         console.log('button test: ' + fps + ' fps, ' + ($('st-speed') || {}).textContent + ', hang: ' + info2); }
-      put(infoBox, Object.entries({ ...info, 'Kép (WebView)': innerWidth + '×' + innerHeight + ' ×' +
-        devicePixelRatio + ', ' + fps + ' fps', 'Emulátor': ($('st-speed') || {}).textContent, 'Hang': info2 })
+      put(infoBox, Object.entries({ ...info, [T('Kép (WebView)')]: innerWidth + '×' + innerHeight + ' ×' +
+        devicePixelRatio + ', ' + fps + ' fps', [T('Emulátor')]: ($('st-speed') || {}).textContent, [T('Hang')]: info2 })
         .map(([k, v]) => k + ': ' + v).join('\n'));
-      put(logBox, 'Lenyomva: ' + ([...activeButtons].join(' ') || '–') + '\nKarok: ' +
-        (lastAxes ? 'bal ' + lastAxes.slice(0, 2) + ' | jobb ' + lastAxes.slice(2, 4) + ' | hat ' +
-          lastAxes.slice(4, 6) + ' | L2 ' + lastAxes[6] + ' R2 ' + lastAxes[7] : '–') + '\n\n' + testLog.join('\n'));
+      put(logBox, T('Lenyomva: ') + ([...activeButtons].join(' ') || '–') + '\n' + T('Karok: ') +
+        (lastAxes ? F('bal {0} | jobb {1} | hat {2} | L2 {3} R2 {4}', lastAxes.slice(0, 2), lastAxes.slice(2, 4),
+          lastAxes.slice(4, 6), lastAxes[6], lastAxes[7]) : '–') + '\n\n' + testLog.join('\n'));
       requestAnimationFrame(tick);
     };
     tick();
@@ -243,7 +244,6 @@
     return pageState();
   }
 
-  const { store } = window.appPad;
   // the last finished picture in the emulator's memory
   function frame() {
     if (!module || !ep.state().ready || !module._ep_frame_count()) return null;
@@ -254,13 +254,65 @@
   let border = null;
 
   const mapper = window.createMapper({ toast, closed: () => home() });
-  const picker = window.createPicker({ inUse: () => used, toast, waitState, pageState, open: (l) => window.epApp.open(l) });
+  const picker = window.createPicker({ inUse: () => used, toast, waitState, pageState, open: (l) => window.epApp.open(l), openNet });
+
+  // --- programs from the net (tvc.homeserver.hu, the page's catalogue) ---
+  // What was downloaded once is kept: it starts without a network too. The
+  // page's own downloads (its catalogue tab) go the same way.
+  const NET = 'https://tvc.homeserver.hu/dl.php?file=';
+  const pageFetch = window.fetch.bind(window);
+  window.fetch = async (what, o) => {
+    if (typeof what !== 'string' || !what.startsWith(NET)) return pageFetch(what, o);
+    let kept = null;
+    try {
+      kept = await caches.open('epapp-net');
+      const old = await kept.match(what);
+      if (old) return old;
+    } catch (e) { console.warn('app: ' + e); }
+    const r = await pageFetch(what, { ...o, signal: AbortSignal.timeout(45000) });
+    if (!r.ok) return r;
+    const b = new Uint8Array(await r.arrayBuffer());
+    const zip = b[0] === 0x50 && b[1] === 0x4B;        // the ROMs are kept by the page
+    if (kept && zip) await kept.put(what, new Response(b)).catch((e) => console.warn('app: ' + e));
+    return new Response(b);
+  };
+
+  // Starts a program of the catalogue the way the page does (it chooses the
+  // machine and the cards too): the button of its card, found by the filters.
+  function openNet(item, all) {
+    const set = (id, v, type) => { $(id).value = v; $(id).dispatchEvent(new Event(type)); };
+    const title = item.title.trim(), find = title.toLowerCase();
+    if (ep.state().type !== 'tvc') set('machine', 'tvc64-12', 'change');
+    set('catalog-type', '', 'change');
+    set('catalog-year', '', 'change');
+    set('catalog-search', title, 'input');
+    const i = all.filter((x) => `${x.title} ${x.description || ''} ${x.type || 'ismeretlen'}`.toLowerCase().includes(find)).indexOf(item);
+    const card = $('catalog-grid').children[i];
+    const ok = !!card && card.querySelector('h4').textContent === item.title;
+    if (ok) {
+      mapper.setGame(item.file_name);
+      border.restart();
+      use();
+      card.querySelector('button').click();
+      console.log('app: opened online ' + item.file_name);
+    } else console.warn('app: not in the catalogue: ' + item.title);
+    set('catalog-search', '', 'input');
+    return ok;
+  }
 
   window.epApp = {
     audioInfo,
+    // the page keeps the running machine and loads itself again
+    language(id) {
+      const sel = $('lang');
+      if (id === sel.value) return;
+      store('relang', { used, game: mapper.game(), list: picker.isOpen() });
+      sel.value = id;
+      sel.dispatchEvent(new Event('change'));
+    },
     library: (o) => picker.library(o),
     key(name, down, code, scan, device) {
-      logTest((down ? '▼ ' : '▲ ') + name + '  kód ' + code + ', scan ' + scan + '  [' + device + ']');
+      logTest((down ? '▼ ' : '▲ ') + name + '  ' + T('kód') + ' ' + code + ', scan ' + scan + '  [' + device + ']');
       if (down) keysDown.add(name); else keysDown.delete(name);
       update();
     },
@@ -281,7 +333,7 @@
       axesDown = s;
       update();
     },
-    otherKey(name) { logTest('▼ ' + name + '  (nem gamepad-gomb)'); },
+    otherKey(name) { logTest('▼ ' + name + '  (' + T('nem gamepad-gomb') + ')'); },
     releaseAll,
     action,
     // the Back button; true: handled here, else the menu opens
@@ -301,7 +353,7 @@
         const dt = new DataTransfer();
         for (const f of list) {
           const r = await fetch(f.url);
-          if (!r.ok) throw new Error('nem olvasható: ' + f.name);
+          if (!r.ok) throw new Error(F('nem olvasható: {0}', f.name));
           dt.items.add(new File([await r.arrayBuffer()], f.name));
         }
         const input = $('file-any');
@@ -310,7 +362,7 @@
         if (!list.every((f) => /rom.*\.bin$/i.test(f.name))) use();
         console.log('app: opened ' + list.map((f) => f.name).join(', '));
         return true;
-      } catch (e) { toast('Betöltési hiba: ' + (e.message || e)); return false; }
+      } catch (e) { toast(F('Betöltési hiba: {0}', e.message || e)); return false; }
     }
   };
 
@@ -322,9 +374,9 @@
     fetch(this.href).then((r) => r.blob()).then((b) => {
       const rd = new FileReader();
       rd.onload = () => toast(Android.save(name, rd.result.slice(rd.result.indexOf(',') + 1)) ?
-        'Mentve: Download/Ep128web/' + name : 'Nem sikerült menteni: ' + name);
+        F('Mentve: {0}', 'Download/Ep128web/' + name) : F('Nem sikerült menteni: {0}', name));
       rd.readAsDataURL(b);
-    }).catch((e) => toast('Nem sikerült menteni: ' + e.message));
+    }).catch((e) => toast(F('Nem sikerült menteni: {0}', e.message)));
   };
 
   // --- sound: straight to Android's low latency output (SoundOut.java) ---
@@ -382,9 +434,9 @@
   function audioInfo() {
     const c = audio.ctx;
     if (audio.direct) return Android.soundInfo();
-    if (!c) return 'nincs';
+    if (!c) return T('nincs');
     const ms = (x) => (x === undefined ? '?' : Math.round(x * 1000));
-    return 'böngészőé, ' + ms(c.baseLatency) + ' + ' + ms(c.outputLatency) + ' ms, ' + c.sampleRate + ' Hz, ' + c.state;
+    return T('böngészőé') + ', ' + ms(c.baseLatency) + ' + ' + ms(c.outputLatency) + ' ms, ' + c.sampleRate + ' Hz, ' + c.state;
   }
 
   // the page's full screen button (also F10): the app's own full-screen view
@@ -415,6 +467,10 @@
     border.set(store('border') !== true);          // true: shown
     // by default the picture fills the screen (once: the page has stored its own default)
     if (!store('fitset')) { store('fitset', true); document.querySelector('[data-fsfit="fill"]').click(); }
-    picker.start();
+    if (window.Android && Android.texts) Android.texts(I18N.lang, JSON.stringify(window.appPad.texts()));
+    const back = store('relang');       // only the language was changed
+    store('relang', false);
+    if (back) { used = back.used; mapper.setGame(back.game); }
+    picker.start(!!back && back.used && !back.list);
   });
 })();

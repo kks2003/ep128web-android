@@ -41,8 +41,12 @@ log() {
   bad "$1: \"$2\" is not in the log"
 }
 
+# with or without a network
+network() { adb shell svc wifi $1; adb shell svc data $1; sleep 8; }
+
 adb install -r ep128web-android.apk || exit 1
 adb push test-files /sdcard/TVC >/dev/null
+network disable
 adb logcat -c
 # the console's screen
 adb shell wm size 960x1280
@@ -81,6 +85,15 @@ pad BUTTON_B
 sleep 3
 shot 6-key1
 
+# the system is English, so is the app; then Hungarian (the menu's fifth item
+# from the end, the first language): the page loads again, the game goes on
+pad BUTTON_SELECT
+expect 7-menu-en 'games folder'
+pad $END DPAD_UP DPAD_UP DPAD_UP DPAD_UP BUTTON_A
+expect 7-languages 'Magyar'
+pad $END DPAD_UP DPAD_UP DPAD_UP BUTTON_A
+sleep 8
+shot 7-after-language
 pad BUTTON_SELECT
 expect 7-menu 'Játékmappa'
 # to the end of the list with the D-pad, one up, A
@@ -102,6 +115,33 @@ for r in 'gyors' 'a konzol'; do
   expect "9-refresh-$(echo $r | cut -c1)" "Képfrissítés: $r"
   pad BUTTON_B; sleep 1
 done
+# the catalogue: without a network, with it (from the real server), then
+# again without it, from the kept file
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity
+expect 11-list 'NONOGRAM2026'
+pad BUTTON_L1; sleep 2
+expect 11-online 'Halál'
+pad BUTTON_A
+log 11-offline 'app: download: '
+shot 11-offline
+network enable
+pad DPAD_DOWN DPAD_UP; sleep 6
+shot 11-picture
+pad BUTTON_A
+log 11-started 'app: opened online'
+sleep 15
+shot 11-game
+network disable
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity
+expect 12-list 'NONOGRAM2026'
+pad BUTTON_L1; sleep 2
+pad BUTTON_A
+log 12-kept 'app: opened online'
+sleep 12
+shot 12-game
 # B in the list before a game was started: out to the launcher
 adb shell am force-stop $PKG
 for b in BUTTON_B BACK; do

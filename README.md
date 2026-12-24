@@ -2,16 +2,16 @@
 
 Az [Ep128web](https://github.com/kks2003/Ep128web) emulátor (Enterprise 128 és
 Videoton TVC) Android-appként, kézikonzolra: Anbernic RG476H (Android 13).
-Teljesen net nélkül működik: minden az APK-ban van, az app internet-engedélyt
-sem kér.
+Net nélkül működik: minden az APK-ban van. Internet csak az *Online* fülhöz kell
+(a tvc.homeserver.hu programjai); az app más címre nem tud csatlakozni.
 
-**Állapot: próbaváltozat (0.8).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
+**Állapot: próbaváltozat (0.9).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
 jól működnek, a sebesség 100%.
 
 ## Telepítés
 
 1. Töltsd le az APK-t (bejelentkezés nem kell):
-   **[ep128web-android-0.8.apk](apk/ep128web-android-0.8.apk)** (a megnyíló
+   **[ep128web-android-0.9.apk](apk/ep128web-android-0.9.apk)** (a megnyíló
    oldalon a letöltés gomb).
 2. A microSD-n csinálj egy mappát, például `TVC`, és tedd bele a játékokat
    (almappák is lehetnek) és az `ep128emu_roms-2.0.11.bin` ROM-csomagot
@@ -21,6 +21,8 @@ jól működnek, a sebesség 100%.
    forrásból való telepítést).
 4. Indítsd el, nyomj **A**-t, válaszd ki a mappát, és engedélyezd a hozzáférést.
    A ROM-csomagot az app magától betölti. Mindezt csak egyszer kell.
+   Ha az első indításkor van internet, a ROM-csomagot a tvc.homeserver.hu-ról
+   is letölti.
 
 ## Játékválasztó
 
@@ -34,12 +36,26 @@ benyomása (L3 / R3) hozza elő, addig a játék áll.
 | A, Start | indítás |
 | X | kedvenc be / ki |
 | Y | indítás a mappa összes fájljával (több részes, utántöltős játékhoz; ezek legyenek külön almappában vagy egy zipben) |
-| L1 / R1 | fülek: Mind, Kedvencek, Legutóbbiak |
+| L1 / R1 | fülek: Mind, Kedvencek, Legutóbbiak, Online |
 | L2 / R2 | előző / következő kezdőbetű |
 | B, Vissza | vissza a játékhoz; ha még nem indult semmi, kilépés a konzol felületére |
 
 Ismert fájlok: `.cas .com .bas .prg .tap .tzx .cdt .wav .dsk .img .zip .ep128s
 .ep128d`. A mappát az app minden induláskor újra beolvassa.
+
+### Online: a programkatalógus
+
+Az *Online* fülön a [tvc.homeserver.hu](https://tvc.homeserver.hu) TVC-programjai
+vannak (közel 1500), képpel és leírással. **A** letölti és elindítja a
+kijelöltet, a gépet és a bővítőkártyákat is a programhoz állítja; **Y** szűr:
+mind, játékok, demók, oktató, felhasználói, letöltöttek. A lista net nélkül is
+böngészhető, és amit egyszer elindítottál (✓), az később net nélkül is indul.
+
+## Nyelv
+
+Select → *Nyelv (Language)*: magyar, angol, német, ukrán. A futó játék megmarad.
+Az első indításkor a konzol nyelve számít; ahol az app már régebben is fent volt,
+magyar marad.
 
 ## Tesztelőknek
 
@@ -123,10 +139,11 @@ scripts/fetch-web.sh        # az Ep128web kész oldala (scripts/ep128web.version
 ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
 ```
 
+- Az app szövegei négy nyelven: `app/src/main/assets/web/app/strings.js`.
 - Az emulátor frissítése: az Ep128web `gh-pages` ágának új commitját kell a
   `scripts/ep128web.version` fájlba írni.
-- Tesztek: `node test/web_test.js <ROM-csomag> [játék.cas]` (az oldal része,
-  Playwright) és `test/android_smoke.sh` (Android 13 emulátoron, a CI futtatja a
+- Tesztek: `node test/web_test.js <ROM-csomag> [játék.cas]` és
+  `node test/net_test.js <ROM-csomag> <játék.cas>` (az oldal része, Playwright) és `test/android_smoke.sh` (Android 13 emulátoron, a CI futtatja a
   `test-files/` mappába letöltött ROM-csomaggal és egy játékkal).
 - Az `app/sideload.keystore` szándékosan nyilvános próbakulcs, hogy az új
   változat a régire telepíthető legyen. Áruházi kiadáshoz saját kulcs kell.

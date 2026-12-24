@@ -12,7 +12,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) process
 
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  const page = await b.newPage({ viewport: { width: 640, height: 480 }, deviceScaleFactor: 2 });
+  const page = await b.newPage({ viewport: { width: 640, height: 480 }, deviceScaleFactor: 2, locale: 'hu-HU' });
   const outside = [], errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.addInitScript(() => {

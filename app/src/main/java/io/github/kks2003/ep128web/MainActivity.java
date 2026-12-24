@@ -50,11 +50,14 @@ import java.util.Map;
 /**
  * Runs the bundled Ep128web page in a WebView. The page's files come from the
  * APK's assets under a local https address (needed for WebAssembly streaming,
- * AudioWorklet and IndexedDB); nothing is ever read from the network.
+ * AudioWorklet and IndexedDB). The network is used for one thing: the programs
+ * and pictures of the page's catalogue, from NET.
  */
 public class MainActivity extends Activity {
     // reserved by Google for this use, never resolves on the internet
     private static final String HOST = "appassets.androidplatform.net";
+    private static final String NET = "tvc.homeserver.hu";
+    private static final String[][] LANGUAGES = {{"hu", "Magyar"}, {"en", "English"}, {"de", "Deutsch"}, {"uk", "Українська"}};
     private static final String OPENED = "/__opened/";
     private static final int REQ_LOAD = 1, REQ_CHOOSER = 2, REQ_FOLDER = 3;
     private static final String LIBRARY = "/__library/", PREF_FOLDER = "folder", PREF_FAST = "fastDisplay";
@@ -65,6 +68,7 @@ public class MainActivity extends Activity {
     private AlertDialog menu;
     private SoundOut sound;
     private String lastAxes = "";
+    private volatile String language = "hu";
     /** Files picked in the system's file dialog, served under OPENED + index. */
     private final List<Uri> opened = Collections.synchronizedList(new ArrayList<>());
 
@@ -245,12 +249,13 @@ public class MainActivity extends Activity {
     private void showMenu() {
         if (isFinishing() || (menu != null && menu.isShowing())) return;
         String[] items = {
-                "Játékválasztó", "Játékmappa kiválasztása…", "Egy fájl betöltése…", "Gyorsmentés", "Gyorsmentés betöltése",
-                "Gombkiosztás…", "Képernyő-billentyűzet be / ki", "Turbó be / ki", "Reset", "Hideg reset", "BASIC (játék nélkül)",
-                "Kép: arányos / kitöltés", "A gép kerete: elrejtés / mutatás",
-                "Képfrissítés: " + (fastDisplay() ? "gyors (" + Math.round(bestMode().getRefreshRate()) + " Hz)" : "a konzolé"),
-                "Teljes képernyő / beállítások nézet", "Gombteszt és gépadatok", "Kilépés"};
-        String[] acts = {"picker", null, null, "save", "load", "map", "kbd", "turbo", "reset", "cold", "basic", "fit", "border", null, "ui", "test", null};
+                Texts.t("Játékválasztó"), Texts.t("Játékmappa kiválasztása…"), Texts.t("Egy fájl betöltése…"), Texts.t("Gyorsmentés"), Texts.t("Gyorsmentés betöltése"),
+                Texts.t("Gombkiosztás…"), Texts.t("Képernyő-billentyűzet be / ki"), Texts.t("Turbó be / ki"), Texts.t("Reset"), Texts.t("Hideg reset"), Texts.t("BASIC (játék nélkül)"),
+                Texts.t("Kép: arányos / kitöltés"), Texts.t("A gép kerete: elrejtés / mutatás"),
+                Texts.t("Nyelv") + ("hu".equals(language) ? " (Language)" : ""),
+                Texts.t("Képfrissítés: ") + (fastDisplay() ? Texts.t("gyors") + " (" + Math.round(bestMode().getRefreshRate()) + " Hz)" : Texts.t("a konzolé")),
+                Texts.t("Teljes képernyő / beállítások nézet"), Texts.t("Gombteszt és gépadatok"), Texts.t("Kilépés")};
+        String[] acts = {"picker", null, null, "save", "load", "map", "kbd", "turbo", "reset", "cold", "basic", "fit", "border", null, null, "ui", "test", null};
         menu = new AlertDialog.Builder(this)
                 .setTitle("Ep128web")
                 .setItems(items, (d, i) -> {
@@ -259,13 +264,38 @@ public class MainActivity extends Activity {
                     else if (i == items.length - 4) {
                         getPreferences(MODE_PRIVATE).edit().putBoolean(PREF_FAST, !fastDisplay()).apply();
                         pickDisplayMode();
-                        toast(fastDisplay() ? "Képfrissítés: " + Math.round(bestMode().getRefreshRate()) + " Hz"
-                                : "Képfrissítés: a konzol beállítása szerint");
+                        toast(Texts.t("Képfrissítés: ") + (fastDisplay() ? Math.round(bestMode().getRefreshRate()) + " Hz"
+                                : Texts.t("a konzol beállítása szerint")));
                     }
+                    else if (i == items.length - 5) showLanguages();
                     else if (i == items.length - 1) finishAndRemoveTask();
                     else js("epApp.action(" + quote(acts[i]) + ")");
                 })
                 .create();
+        showWithPad();
+    }
+
+    private void showLanguages() {
+        String[] names = new String[LANGUAGES.length];
+        int now = 0;
+        for (int i = 0; i < names.length; i++) {
+            names[i] = LANGUAGES[i][1];
+            if (LANGUAGES[i][0].equals(language)) now = i;
+        }
+        int start = now;
+        menu = new AlertDialog.Builder(this)
+                .setTitle(Texts.t("Nyelv"))
+                .setSingleChoiceItems(names, now, (d, i) -> {
+                    d.dismiss();
+                    js("epApp.language(" + quote(LANGUAGES[i][0]) + ")");
+                })
+                .create();
+        showWithPad();
+        menu.getListView().setSelection(start);
+    }
+
+    /** Shows the list in 'menu'. */
+    private void showWithPad() {
         // A and B by hand: not every pad's key table maps them to OK and Back
         menu.setOnKeyListener((d, code, e) -> {
             if (code != KeyEvent.KEYCODE_BUTTON_A && code != KeyEvent.KEYCODE_BUTTON_B) return false;
@@ -291,7 +321,7 @@ public class MainActivity extends Activity {
             startActivityForResult(i, req);
         } catch (ActivityNotFoundException e) {
             cancelChooser();
-            toast("Nincs fájlválasztó a gépen");
+            toast(Texts.t("Nincs fájlválasztó a gépen"));
         }
     }
 
@@ -313,7 +343,7 @@ public class MainActivity extends Activity {
         try {
             startActivityForResult(i, REQ_FOLDER);
         } catch (ActivityNotFoundException e) {
-            toast("Nincs mappaválasztó a gépen");
+            toast(Texts.t("Nincs mappaválasztó a gépen"));
         }
     }
 
@@ -430,6 +460,7 @@ public class MainActivity extends Activity {
             String scheme = u.getScheme();
             if ("blob".equals(scheme) || "data".equals(scheme)) return null;
             String path = u.getPath();
+            if (NET.equals(u.getHost()) && "https".equals(scheme)) return null;    // from the network
             if (!HOST.equals(u.getHost()) || path == null) return answer(403, "text/plain", null);
             try {
                 if (path.startsWith(OPENED)) {
@@ -492,13 +523,22 @@ public class MainActivity extends Activity {
                 for (Display.Mode m : d.getSupportedModes())
                     modes.put(m.getPhysicalWidth() + "x" + m.getPhysicalHeight() + " @ " + round(m.getRefreshRate()));
                 PackageInfo w = WebView.getCurrentWebViewPackage();
-                o.put("Gép", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+                o.put(Texts.t("Gép"), android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
                 o.put("Android", android.os.Build.VERSION.RELEASE + " (" + android.os.Build.DISPLAY + ")");
                 o.put("WebView", w == null ? "?" : w.packageName + " " + w.versionName);
-                o.put("Kijelzőmódok", modes.join(", ").replace("\"", ""));
-                o.put("Mostani frissítés", round(d.getRefreshRate()) + " Hz");
+                o.put(Texts.t("Kijelzőmódok"), modes.join(", ").replace("\"", ""));
+                o.put(Texts.t("Mostani frissítés"), round(d.getRefreshRate()) + " Hz");
             } catch (JSONException e) { /* cannot happen: constant keys */ }
             return o.toString();
+        }
+
+        /** The page's language and the app's texts in it (strings.js). */
+        @JavascriptInterface
+        public void texts(String lang, String json) {
+            try {
+                Texts.set(new JSONObject(json));
+                language = lang;
+            } catch (JSONException e) { /* they stay as they are */ }
         }
 
         @JavascriptInterface

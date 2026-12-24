@@ -104,13 +104,13 @@ final class SoundOut {
         if (track == null) return "";
         AudioDeviceInfo d = track.getRoutedDevice();
         int type = d == null ? 0 : d.getType();
-        String out = type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ? "hangszóró"
+        String out = type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ? Texts.t("hangszóró")
                 : type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == AudioDeviceInfo.TYPE_BLE_HEADSET ? "Bluetooth"
-                : type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || type == AudioDeviceInfo.TYPE_WIRED_HEADSET ? "fülhallgató"
-                : "kimenet " + type;
+                : type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || type == AudioDeviceInfo.TYPE_WIRED_HEADSET ? Texts.t("fülhallgató")
+                : Texts.t("kimenet") + " " + type;
         String burst = context.getSystemService(AudioManager.class).getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER);
-        return String.format(Locale.ROOT, "közvetlen%s, %s, teljes késés %s ms, tartalék %d ms, adag %s, %d Hz, kifogyott %d×, eldobott %d×",
-                track.getPerformanceMode() == AudioTrack.PERFORMANCE_MODE_LOW_LATENCY ? " (gyors)" : " (nem gyors)", out,
+        return String.format(Locale.ROOT, Texts.t("közvetlen%s, %s, teljes késés %s ms, tartalék %d ms, adag %s, %d Hz, kifogyott %d×, eldobott %d×"),
+                track.getPerformanceMode() == AudioTrack.PERFORMANCE_MODE_LOW_LATENCY ? Texts.t(" (gyors)") : Texts.t(" (nem gyors)"), out,
                 delay < 0 ? "?" : String.valueOf(delay), pacer.marginFrames() * 1000 / rate, burst, rate, pacer.empties, pacer.drops);
     }
 }

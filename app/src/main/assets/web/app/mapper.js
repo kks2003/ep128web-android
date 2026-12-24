@@ -4,7 +4,7 @@
 // an action of app.js, or '' (nothing).
 'use strict';
 window.createMapper = ({ toast, closed }) => {
-  const { store, repeater, grid, pauser } = window.appPad;
+  const { store, repeater, grid, pauser, T, F } = window.appPad;
   const DEFAULT = {
     DPAD_UP: 'Joy1Up', DPAD_DOWN: 'Joy1Down', DPAD_LEFT: 'Joy1Left', DPAD_RIGHT: 'Joy1Right',
     BUTTON_A: 'Joy1Fire', BUTTON_B: 'Joy1Acc', BUTTON_X: 'Space', BUTTON_Y: 'Enter', BUTTON_START: 'Enter',
@@ -23,10 +23,13 @@ window.createMapper = ({ toast, closed }) => {
   ];
   const FUNCS = [
     ...[1, 2].map((n) => [['Fire', 'tűz'], ['Acc', 'ACC'], ['Up', '↑'], ['Down', '↓'], ['Left', '←'], ['Right', '→']]
-      .map(([f, name]) => ['Joy' + n + f, 'Joy' + n + ' ' + name])),
+      .map(([f, name]) => ['Joy' + n + f, name, 'Joy' + n + ' '])),
     [['', 'Semmi'], ['!kbd', 'Billentyűzet'], ['!turbo', 'Turbó'], ['!rewind', 'Vissza 5 mp'],
      ['!save', 'Mentés'], ['!load', 'Visszatöltés'], ['!picker', 'Játéklista']]
   ];
+  // the texts of the tables above, in the page's language
+  const funcName = ([, name, joy]) => (joy ? joy + (name === 'tűz' ? T(name) : name) : T(name));
+  const buttonName = (name) => (/kar /.test(name) ? T(name) : name);
   // KeyboardEvent.code of each matrix code (KEYMAP of ep128.js, reversed)
   const CODES = {
     0x00: 'KeyN', 0x01: 'Backslash', 0x02: 'KeyB', 0x03: 'KeyC', 0x04: 'KeyV', 0x05: 'KeyX', 0x06: 'KeyZ', 0x07: 'ShiftLeft',
@@ -88,9 +91,9 @@ window.createMapper = ({ toast, closed }) => {
   }
   function label(func) {
     if (!func) return '–';
-    for (const r of FUNCS) for (const [f, name] of r) if (f === func) return name;
+    for (const r of FUNCS) for (const x of r) if (x[0] === func) return funcName(x);
     const k = [...pageKeys().querySelectorAll('.k')].find((x) => codeOf(Number(x.dataset.code)) === func);
-    return k ? keyLabel(k) + ' billentyű' : func;
+    return k ? F('{0} billentyű', keyLabel(k)) : func;
   }
 
   function open() {
@@ -121,25 +124,25 @@ window.createMapper = ({ toast, closed }) => {
       b.onclick = () => { scope = id; draw(); };
       head.append(b);
     };
-    if (game) tab('game', 'Ez a játék');
-    tab('base', 'Minden játék');
-    head.append(el('span', 'folder', scope === 'game' ? game : 'Gombkiosztás'));
+    if (game) tab('game', T('Ez a játék'));
+    tab('base', T('Minden játék'));
+    head.append(el('span', 'folder', scope === 'game' ? game : T('Gombkiosztás')));
     list = el('div', 'list');
     const mine = own(scope);
     const all = Object.assign({}, DEFAULT, saved.base, scope === 'game' ? mine : {});
     BUTTONS.forEach(([id, name], i) => {
       const row = el('div', 'row');
-      row.append(el('span', 'star', id in mine ? '●' : ''), el('span', 'name', name), el('span', 'func', label(all[id])));
+      row.append(el('span', 'star', id in mine ? '●' : ''), el('span', 'name', buttonName(name)), el('span', 'func', label(all[id])));
       row.onclick = () => { select(i); choose(); };
       list.append(row);
     });
     const foot = el('div', 'foot');
     const hint = (text, fn) => { const b = el('button', '', text); b.onclick = fn; foot.append(b); };
-    hint('A Módosítás', choose);
-    hint('X Visszaállítás', () => reset(false));
-    hint('Y Mind vissza', () => reset(true));
-    hint('B Kész', close);
-    foot.append(el('span', '', (game ? 'L1 R1 fül · ' : '') + '● = itt módosítva · Select mindig a menü'));
+    hint(T('A Módosítás'), choose);
+    hint(T('X Visszaállítás'), () => reset(false));
+    hint(T('Y Mind vissza'), () => reset(true));
+    hint(T('B Kész'), close);
+    foot.append(el('span', '', (game ? T('L1 R1 fül') + ' · ' : '') + T('● = itt módosítva · Select mindig a menü')));
     box.append(head, list, foot);
     select(sel);
   }
@@ -156,7 +159,7 @@ window.createMapper = ({ toast, closed }) => {
     if (all) {
       if (performance.now() - wipe > 3000) {
         wipe = performance.now();
-        toast('Minden gomb visszaállításához nyomd meg még egyszer');
+        toast(T('Minden gomb visszaállításához nyomd meg még egyszer'));
         return;
       }
       wipe = 0;
@@ -178,23 +181,23 @@ window.createMapper = ({ toast, closed }) => {
     };
     for (const funcs of FUNCS) {
       const r = el('div', 'row');
-      for (const [f, text] of funcs) add(r, text, f);
+      for (const x of funcs) add(r, funcName(x), x[0]);
       chooser.append(r);
     }
-    chooser.append(el('div', 'sep', 'Billentyűk'));
+    chooser.append(el('div', 'sep', T('Billentyűk')));
     for (const row of pageKeys().querySelectorAll('.row')) {
       const r = el('div', row.className);
       r.style.padding = row.style.padding;
       for (const k of row.querySelectorAll('.k')) add(r, keyLabel(k), codeOf(Number(k.dataset.code)), k.style.flexGrow);
       chooser.append(r);
     }
-    chooser.prepend(el('div', 'sep', 'Joy1 = a beépített botkormány és az 1. port · ACC = 2. tűzgomb (gyorsító)'));
+    chooser.prepend(el('div', 'sep', T('Joy1 = a beépített botkormány és az 1. port · ACC = 2. tűzgomb (gyorsító)')));
     const head = el('div', 'head');
-    head.append(el('b', '', name + ' gomb: mit csináljon?'));
+    head.append(el('b', '', F('{0} gomb: mit csináljon?', buttonName(name))));
     const foot = el('div', 'foot');
-    const b = el('button', '', 'B Mégse');
+    const b = el('button', '', T('B Mégse'));
     b.onclick = back;
-    foot.append(el('span', '', 'D-pad választás · A kijelölt lesz'), b);
+    foot.append(el('span', '', T('D-pad választás · A kijelölt lesz')), b);
     box.textContent = '';
     box.append(head, chooser, foot);
     keys = grid(chooser);

@@ -7,8 +7,8 @@ android {
         applicationId 'io.github.kks2003.ep128web'
         minSdk 29
         targetSdk 35
-        versionCode 8
-        versionName '0.8'
+        versionCode 9
+        versionName '0.9'
     }
     // A fixed key kept in the repository, so that every build (CI or local)
     // installs over the previous one and the saved ROMs and games stay.

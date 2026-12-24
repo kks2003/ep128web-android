@@ -53,6 +53,14 @@ body.app-game #vkbd { flex: 0 0 auto; width: 100%; box-sizing: border-box; margi
 .app-list .foot button { padding: 4px 8px; }
 .app-list .foot span { opacity: .75; }
 .app-list .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.app-list .both { flex: 1 1 auto; min-height: 0; display: flex; }
+.app-list .side { flex: 0 0 34%; box-sizing: border-box; padding: 10px; overflow: hidden; background: #0b0e1e; font-size: 13px; }
+.app-list .side > * { margin-bottom: 6px; overflow-wrap: anywhere; }
+.app-list .side b { display: block; font-size: 16px; }
+.app-list .side .pic { aspect-ratio: 4 / 3; background: #000; }
+.app-list .side img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.app-list .side .desc { opacity: .8; }
+.app-list .side .got { color: #ffd24a; }
 .app-list .row { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; }
 .app-list .row.cur { background: #3a52c4; }
 .app-list .star { flex: 0 0 18px; color: #ffd24a; }

@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET permission on purpose: everything is in the APK. -->
+<!-- INTERNET: only for the catalogue's programs and pictures (MainActivity.NET). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <application
         android:label="Ep128web"
         android:icon="@drawable/icon"
         android:appCategory="game"
+        android:networkSecurityConfig="@xml/network"
         android:allowBackup="true"
         android:theme="@style/App">
         <activity
