@@ -126,12 +126,15 @@ pad BUTTON_A
 log 11-offline 'app: download: '
 shot 11-offline
 network enable
-pad DPAD_DOWN DPAD_UP; sleep 6
+pad DPAD_DOWN DPAD_UP
+log 11-picture 'app: picture '
+sleep 1
 shot 11-picture
 pad BUTTON_A
 log 11-started 'app: opened online'
 sleep 15
 shot 11-game
+adb logcat -d | grep -E ' Ep128web|CONSOLE.*app: ' | cut -c1-250 | tail -12
 network disable
 adb shell am force-stop $PKG
 adb logcat -c

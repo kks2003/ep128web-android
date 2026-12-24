@@ -160,7 +160,8 @@ window.createPicker = ({ toast, waitState, pageState, open, openNet, inUse }) =>
     picture = setTimeout(() => {        // not for the ones only stepped over
       const i = el('img');
       i.alt = '';
-      i.onerror = () => i.remove();
+      i.onload = () => console.log('app: picture ' + x.image_url);
+      i.onerror = () => { i.remove(); console.warn('app: no picture ' + x.image_url); };
       i.src = x.image_url;
       frame.append(i);
     }, 250);

@@ -269,9 +269,13 @@
       const old = await kept.match(what);
       if (old) return old;
     } catch (e) { console.warn('app: ' + e); }
-    const r = await pageFetch(what, { ...o, signal: AbortSignal.timeout(45000) });
-    if (!r.ok) return r;
-    const b = new Uint8Array(await r.arrayBuffer());
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45000);
+    let b;
+    try {
+      const r = await pageFetch(what, { ...o, signal: stop.signal });
+      if (!r.ok) return r;
+      b = new Uint8Array(await r.arrayBuffer());
+    } finally { clearTimeout(timer); }
     const zip = b[0] === 0x50 && b[1] === 0x4B;        // the ROMs are kept by the page
     if (kept && zip) await kept.put(what, new Response(b)).catch((e) => console.warn('app: ' + e));
     return new Response(b);
@@ -468,6 +472,8 @@
     // by default the picture fills the screen (once: the page has stored its own default)
     if (!store('fitset')) { store('fitset', true); document.querySelector('[data-fsfit="fill"]').click(); }
     if (window.Android && Android.texts) Android.texts(I18N.lang, JSON.stringify(window.appPad.texts()));
+    // the first start's language stays (see strings.js)
+    if (!localStorage.getItem('ep128web.lang')) localStorage.setItem('ep128web.lang', I18N.lang);
     const back = store('relang');       // only the language was changed
     store('relang', false);
     if (back) { used = back.used; mapper.setGame(back.game); }

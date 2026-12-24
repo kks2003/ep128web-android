@@ -45,6 +45,7 @@ function texts() {
   page.on('console', (m) => { if (/no such text|not in the catalogue/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(() => {
     window.calls = [];
+    AbortSignal.timeout = undefined;          // Android 13's own WebView (101) has none
     window.Android = { info: () => '{}', menu: () => calls.push('menu'), exit: () => calls.push('exit'), pickFolder: () => {},
       texts: (l, t) => { window.sent = [l, JSON.parse(t)]; }, save: () => true,
       scan: () => setTimeout(() => window.epApp.library({ folder: 'TVC', files: [['ep128emu_roms.bin', '', '0', 555907], ['Alma.cas', '', '1', 9]] }), 50) };
@@ -76,6 +77,9 @@ function texts() {
   await page.goto(HOST + '/index.html');
   await page.waitForFunction(() => window.ep && ep.state().ready && ep.state().paused, null, { timeout: 40000 });
   ok(/All/.test(await text('#app-picker .head')) && await page.evaluate(() => sent[0] === 'en' && sent[1]['Kilépés'] === 'Exit'), 'first start on an English system: ' + await text('#app-picker .head'));
+  await page.reload();
+  await page.waitForFunction(() => window.ep && ep.state().ready && ep.state().paused, null, { timeout: 40000 });
+  ok(await page.evaluate(() => I18N.lang) === 'en', 'English after a restart too');
   await tap('BUTTON_L1');
   await page.waitForFunction(() => document.querySelectorAll('#app-picker .row').length > 1000);
   const n = await page.locator('#app-picker .row').count();

@@ -10,12 +10,14 @@ import android.content.pm.PackageInfo;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.util.Log;
 import android.view.Display;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -23,8 +25,10 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -477,6 +481,17 @@ public class MainActivity extends Activity {
             } catch (IOException | RuntimeException e) {
                 return answer(404, "text/plain", null);
             }
+        }
+
+        @Override
+        public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+            Log.w("Ep128web", r.getUrl() + ": " + e.getDescription());
+        }
+
+        @Override
+        public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) {
+            Log.w("Ep128web", String.valueOf(e));
+            h.cancel();
         }
 
         @Override
