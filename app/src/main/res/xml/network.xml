@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- tvc.homeserver.hu does not send its intermediate certificate (ZeroSSL ECC
-     DV SSL CA 2, valid until 2035), so the app brings it. -->
+     DV SSL CA 2, valid until 2035), so the app brings it. The .pem
+     must begin with BEGIN CERTIFICATE: with a comment before it Android
+     silently ignores it. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="false">

@@ -13,8 +13,7 @@ import javax.net.ssl.HttpsURLConnection;
 /**
  * A file of the catalogue's server, asked for at the first read: the WebView
  * reads each answer on a thread of its own, so a slow server holds up nothing
- * else. Not the WebView's own network: Android 13's does not accept the
- * certificate added in res/xml/network.xml. A file the server does not have is
+ * else, and no redirect leads to another server. A file the server does not have is
  * empty; without a network reading fails.
  */
 final class NetStream extends FilterInputStream {
