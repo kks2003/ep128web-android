@@ -51,12 +51,15 @@ import java.util.Map;
  * Runs the bundled Ep128web page in a WebView. The page's files come from the
  * APK's assets under a local https address (needed for WebAssembly streaming,
  * AudioWorklet and IndexedDB). The network is used for one thing: the programs
- * and pictures of the page's catalogue, from NET.
+ * and pictures of the page's catalogue, from NET, and the TVC256k++ card's
+ * flash drive (FLASH).
  */
 public class MainActivity extends Activity {
     // reserved by Google for this use, never resolves on the internet
     private static final String HOST = "appassets.androidplatform.net";
     private static final String NET = "tvc.homeserver.hu";
+    // the page's CARD_FLASH_URL: any version of the image, nothing else of that server
+    private static final String FLASH = "https://raw\\.githubusercontent\\.com/dikdom/tvc256kplusplus/main/binaries/flash-root-[\\w.-]+\\.zip";
     private static final String[][] LANGUAGES = {{"hu", "Magyar"}, {"en", "English"}, {"de", "Deutsch"}, {"uk", "Українська"}};
     private static final String OPENED = "/__opened/";
     private static final int REQ_LOAD = 1, REQ_CHOOSER = 2, REQ_FOLDER = 3;
@@ -460,7 +463,7 @@ public class MainActivity extends Activity {
             String scheme = u.getScheme();
             if ("blob".equals(scheme) || "data".equals(scheme)) return null;
             String path = u.getPath();
-            if (NET.equals(u.getHost()) && "https".equals(scheme) && "GET".equals(r.getMethod()))
+            if ("GET".equals(r.getMethod()) && (NET.equals(u.getHost()) && "https".equals(scheme) || u.toString().matches(FLASH)))
                 return answer(200, mime(String.valueOf(path)), new NetStream(u.toString()));
             if (!HOST.equals(u.getHost()) || path == null) return answer(403, "text/plain", null);
             try {

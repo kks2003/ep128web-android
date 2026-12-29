@@ -262,6 +262,13 @@
   const NET = 'https://tvc.homeserver.hu/dl.php?file=';
   const pageFetch = window.fetch.bind(window);
   window.fetch = async (what, o) => {
+    if (typeof what === 'string' && /^https:.*\/flash-root-[^/]*\.zip$/.test(what)) {
+      // the TVC256k++ card's flash drive: the page keeps it
+      const b = await (await pageFetch(what, o)).arrayBuffer();
+      if (!b.byteLength) return new Response(null, { status: 404 });
+      console.log('app: flash drive ' + b.byteLength + ' bytes');
+      return new Response(b);
+    }
     if (typeof what !== 'string' || !what.startsWith(NET)) return pageFetch(what, o);
     let kept = null;
     try {

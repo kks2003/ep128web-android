@@ -138,6 +138,14 @@ pad BUTTON_A
 log 11-started 'app: opened online'
 sleep 15
 shot 11-game
+# AnyShow (256k++), the 57th: its card's flash drive comes from the network too
+pad BUTTON_THUMBL; sleep 2
+pad $(for i in $(seq 56); do printf 'DPAD_DOWN '; done); sleep 1
+shot 11-anyshow
+pad BUTTON_A
+log 11-flash 'app: flash drive [0-9]* bytes'
+sleep 12
+shot 11-flash
 adb logcat -d | grep -E ' Ep128web|CONSOLE.*app: ' | cut -c1-250 | tail -12
 network disable
 adb shell am force-stop $PKG

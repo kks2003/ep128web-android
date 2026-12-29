@@ -3,15 +3,16 @@
 Az [Ep128web](https://github.com/kks2003/Ep128web) emulátor (Enterprise 128 és
 Videoton TVC) Android-appként, kézikonzolra: Anbernic RG476H (Android 13).
 Net nélkül működik: minden az APK-ban van. Internet csak az *Online* fülhöz kell
-(a tvc.homeserver.hu programjai); az app más címre nem tud csatlakozni.
+(a tvc.homeserver.hu programjai) és egyszer a TVC256k++ kártya flash-képéhez (a
+kártya GitHub-repójából); az app más címre nem tud csatlakozni.
 
-**Állapot: próbaváltozat (0.9).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
+**Állapot: próbaváltozat (0.10).** RG476H-n (V1.53) a 0.1 kipróbálva: a gombok
 jól működnek, a sebesség 100%.
 
 ## Telepítés
 
 1. Töltsd le az APK-t (bejelentkezés nem kell):
-   **[ep128web-android-0.9.apk](apk/ep128web-android-0.9.apk)** (a megnyíló
+   **[ep128web-android-0.10.apk](apk/ep128web-android-0.10.apk)** (a megnyíló
    oldalon a letöltés gomb).
 2. A microSD-n csinálj egy mappát, például `TVC`, és tedd bele a játékokat
    (almappák is lehetnek) és az `ep128emu_roms-2.0.11.bin` ROM-csomagot

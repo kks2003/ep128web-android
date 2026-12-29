@@ -11,7 +11,7 @@ import java.net.URL;
 import javax.net.ssl.HttpsURLConnection;
 
 /**
- * A file of the catalogue's server, asked for at the first read: the WebView
+ * A file from the network, asked for at the first read: the WebView
  * reads each answer on a thread of its own, so a slow server holds up nothing
  * else, and no redirect leads to another server. A file the server does not have is
  * empty; without a network reading fails.
