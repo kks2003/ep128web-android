@@ -170,5 +170,6 @@ for b in BUTTON_B BACK; do
 done
 adb logcat -d > test-out/logcat.txt
 grep -E 'chromium.*CONSOLE|E AndroidRuntime' test-out/logcat.txt | grep -v 'button test' | cut -c1-200 | head -30
-grep -q "FATAL EXCEPTION" test-out/logcat.txt && bad crash
+# of the app, in Java or in native code; Android's own uiautomator may crash too
+grep -E "AndroidRuntime: Process: $PKG|DEBUG .*>>> $PKG" test-out/logcat.txt && bad crash
 exit $FAIL
